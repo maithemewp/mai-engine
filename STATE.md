@@ -1,5 +1,5 @@
 # State
-Updated: 2026-11-24 by Claude (stale v1 header widget areas)
+Updated: 2026-11-24 by Claude (2.42.0-beta.2: stale v1 widget areas)
 
 ## Now
 **2.42.0-beta.1 is out:** `develop` and `beta` on GitHub are both at `db7b85214` (pushed 2026-11-20 with Mike's yes). It holds legacy preset CSS, logo width, issue #677 (entry images keep their chosen shape), the custom image width, the CSS browser target, ACF Pro 6.8.12 and plugin update checker 6.0 (namespace `v6`, checked on a local site against GitHub for master and beta).
@@ -8,12 +8,12 @@ Updated: 2026-11-24 by Claude (stale v1 header widget areas)
 - **CSS browser target:** `package.json` targets `baseline widely available`. Every bundle was rebuilt and checked: only dropped prefixes and equal values written shorter.
 - The test page lives on the local demo-import site, page "Entry Image Shape Test", built by `/tmp/entry-shape-page/setup.php` (scratch, gone after reboot).
 
-- **On `develop`, not pushed (2026-11-24):** `mai_has_widget_area()` = registered + `is_active_sidebar()`. Header Left, Header Right and the `has-before-header` class use it, so widgets saved to v1 areas Mai no longer registers stop opening an empty header section that pushes the logo off center. Found on a v1 upgrade where the Widgets screen showed nothing to clear. Test: `StaleWidgetAreaTest`.
-- **Also on `develop`:** `mai_upgrade_2_42_0_widget_areas()` moves widgets from the nine v1 area IDs to Inactive Widgets when the area isn't registered (writes only when it changes something; skips itself if `mai_get_deprecated_widget_areas()` is missing, like the font flush). The v1 fallback check now names `before-header` outright: the old loop broke after its first item, and fixing it would show years-hidden v1 widgets on ~5k sites. Tests: `DeprecatedWidgetAreasUpgradeTest`, `UpgradeWaitsForCodeTest`. Checked on the local demo-import site, then its options restored byte for byte.
+- **2.42.0-beta.2 is out (2026-11-24, Mike's yes):** `develop` and `beta` on GitHub at `8fd30a48f`. It adds the two widget area fixes below to beta.1.
+- **Header fix:** `mai_has_widget_area()` = registered + `is_active_sidebar()`. Header Left, Header Right and the `has-before-header` class use it, so widgets saved to v1 areas Mai no longer registers stop opening an empty header section that pushes the logo off center. Found on a v1 upgrade where the Widgets screen showed nothing to clear. Test: `StaleWidgetAreaTest`.
+- **Upgrade cleanup:** `mai_upgrade_2_42_0_widget_areas()` moves widgets from the nine v1 area IDs to Inactive Widgets when the area isn't registered (writes only when it changes something; skips itself if `mai_get_deprecated_widget_areas()` is missing, like the font flush). The v1 fallback check now names `before-header` outright: the old loop broke after its first item, and fixing it would show years-hidden v1 widgets on ~5k sites. Tests: `DeprecatedWidgetAreasUpgradeTest`, `UpgradeWaitsForCodeTest`. Checked on the local demo-import site, then its options restored byte for byte.
 
 ## Next
-1. On Mike's yes: bump to 2.42.0-beta.2 and run `npm run beta` (pushes `develop` and `beta`).
-2. Beta soak on beta-tester sites. Then promote 2.42.0 to `master` on Mike's yes; Mike publishes the GitHub Release himself.
+1. Beta soak on beta-tester sites. Then promote 2.42.0 to `master` on Mike's yes; Mike publishes the GitHub Release himself.
 2. Then walk `TODO.md` with Mike, one item at a time.
 
 ## GitHub batch, on hold until Mike names the time
