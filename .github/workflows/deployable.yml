@@ -8,17 +8,27 @@ name: Deployable check
 
 on: [push, pull_request]
 
+# The guard runs from the movable tag v1, and setup-php writes the job token into
+# Composer's auth.json. So the token may only read this repository, and neither
+# checkout leaves it in a .git/config. The check only reads files on disk, and
+# deployable-guard is a public repository.
+permissions:
+  contents: read
+
 jobs:
   deployable:
     name: Committed autoloader is deployable as-is
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/checkout@v5
         with:
           repository: bizbudding/deployable-guard
           ref: v1
           path: .deployable-guard
+          persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.1'
