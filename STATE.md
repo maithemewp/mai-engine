@@ -3,9 +3,9 @@ Updated: 2026-12-06 by Claude
 
 ## Now
 - **Both grid pagination plans are built on branch `grid-pagination`** (from `develop` `922c55baa`), committed locally, not pushed. Spec `docs/specs/2026-12-06-grid-pagination.md`, plans `docs/plans/2026-12-06-grid-pagination.md` and `docs/plans/2026-12-06-grid-pagination-swap.md`. Build ledgers and task reports (git-ignored, local only) in `.superpowers/sdd/`.
-- Plan one (Numeric, Previous / Next and Load More with real page URLs, nofollow, noindex on page 2 and later) was reviewed with `/pr-review-toolkit:review-pr`. Plan two (grid Numeric and Previous / Next swap pages in place) was reviewed per task. The final `/pr-review-toolkit:review-pr` over the page-swap commits is pending (the controller runs it).
-- Page swaps: `mai_grid_swaps_pages()` marks grids (`data-mai-swap`), `mai_grid_needs_script()` decides the enqueue, `mai_grid_pagination_reload` keeps full reloads, Load More has a `page_loaded_text` arg. Back and Forward cancel any pending swap. Archives keep full reloads. Script `assets/js/min/load-more.min.js` is 1953 bytes gzipped (limit 2048).
-- Browser checks on local-site-a: 22 of 22 pass, plus 2 race checks after the Back fix.
+- Plan one (Numeric, Previous / Next and Load More with real page URLs, nofollow, noindex on page 2 and later) and plan two (grid Numeric and Previous / Next swap pages in place) were each reviewed per task and with `/pr-review-toolkit:review-pr`, and the confirmed fixes are committed.
+- Page swaps: `mai_grid_swaps_pages()` marks grids (`data-mai-swap`), `mai_grid_needs_script()` decides the enqueue, `mai_grid_pagination_reload` keeps full reloads, `mai_load_more_args` has a `page_loaded_text` arg for the announcement. A click fetches the current URL with only that grid's page changed and pushes the URL built when the swap finishes. Back and Forward cancel any pending swap; a failed Back fetch reloads. Archives keep full reloads. Script `assets/js/min/load-more.min.js` is 1985 bytes gzipped (`gzip -c | wc -c`, limit 2048).
+- Browser checks on local-site-a: every plan check passes, plus race checks for Back during a pending click and two grids clicked quickly.
 - `CHANGES.md` has a `2.43.0 (TBD)` section. The plugin version is unchanged.
 - **2.42.0-beta.2 is out (2026-11-24):** `develop` and `beta` on GitHub at `8fd30a48f`.
 
@@ -24,7 +24,7 @@ Updated: 2026-12-06 by Claude
 - Hindsight is off on purpose (`"disabled": true` in `~/.agents/hindsight/coding-agent.json`).
 
 ## Verify
-- `composer test-unit` (307, 11 skipped), `composer test-integration -- --order-by=random` (907).
+- `composer test-unit` (307, 11 skipped), `composer test-integration -- --order-by=random` (909).
 - A clean tree must rebuild byte for byte: `npx gulp build:css` and `npx gulp build:js`, then `git status` shows nothing.
 - Deployable check on the committed tree, as three commands: `git worktree add --detach /tmp/tp-guard HEAD`, then `php vendor/bin/deployable-guard check --root=/tmp/tp-guard`, then `git worktree remove --force /tmp/tp-guard`.
 - Performance on news-site-a (about 85,000 posts, 12 per page, page cache bypassed with an uncached query arg), measured 2026-12-06, medians of 10:
@@ -36,7 +36,7 @@ Updated: 2026-12-06 by Claude
 ## Gotchas
 - The integration harness cannot run `Mai_Grid::render()`: `entries.php`, `genesis_markup()` and the real `mai_do_entry()` are not loaded (`plugin-loader.php`). Test grids through `get_query()` and pure builders; check markup on a local site.
 - WP_Term_Query builds `"$orderby $order"`, so never append a direction to a term `orderby` clause.
-- Genesis `genesis_attr()` drops falsy attribute values, so a bare data attribute must be `true`, not `''`.
+- Genesis `genesis_attr()` drops falsy attribute values, so a bare data attribute must be `true`, not `''`. Genesis is not loaded in the integration harness, so `GridPaginationMarkupTest` copies its attribute loop to test the printed markup.
 - `get_attribute()` returns `null` or `true` as well as strings; guard every read with `is_string()`.
 - Grid page links and Load More use `mai_get_grid_page_url()`, which builds from `home_url()`. Never build them from the raw request host.
 - The pre-commit hook rejects client plugin and site names, even in docs. Run `wp` against local sites from `/tmp`; stand-ins are in `docs-local/site-key.md`.

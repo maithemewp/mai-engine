@@ -83,7 +83,7 @@ Everything in the first plan's Global Constraints still holds. In particular:
 
 ### Task 12: Changelog, state and review
 
-- [ ] **Step 1: CHANGES.md** in the `2.43.0 (TBD)` section: `Added: Numeric and Previous / Next grid pages load in place without reloading the page.` and extend the `[Developers]` filters line with `mai_grid_pagination_reload`.
-- [ ] **Step 2: Run everything:** `composer test-unit`, `composer test-integration -- --order-by=random`, the clean rebuild check, the deployable check from `STATE.md`.
-- [ ] **Step 3: Rewrite `STATE.md`** and commit both. `Grid pagination: changelog and state for page swaps`.
-- [ ] **Step 4: Run `/pr-review-toolkit:review-pr`** on the commits from this plan and fix what it confirms. Then stop and report to Mike; do not push or merge.
+- [x] **Step 1: CHANGES.md** in the `2.43.0 (TBD)` section: `Added: Numeric and Previous / Next grid pages load in place without reloading the page.` and extend the `[Developers]` filters line with `mai_grid_pagination_reload`.
+- [x] **Step 2: Run everything:** `composer test-unit`, `composer test-integration -- --order-by=random`, the clean rebuild check, the deployable check from `STATE.md`.
+- [x] **Step 3: Rewrite `STATE.md`** and commit both. `Grid pagination: changelog and state for page swaps`.
+- [x] **Step 4: Run `/pr-review-toolkit:review-pr`** on the commits from this plan and fix what it confirms. Then stop and report to Mike; do not push or merge.
