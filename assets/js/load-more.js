@@ -7,9 +7,11 @@
  * the same grid in it and appends its new entries. Any failure, a fetch that hangs, or a page that
  * adds nothing follows the link instead.
  *
- * Swapping grids (Numeric and Previous / Next in a grid): a click fetches the link's URL the same
- * way and replaces the grid's entries and pagination, then adds a history entry. Back and Forward
- * swap every grid whose page in the URL differs from the page it shows, from one fetch.
+ * Swapping grids (Numeric and Previous / Next in a grid): a click fetches the current URL with only
+ * this grid's page changed, replaces the grid's entries and pagination, then adds a history entry.
+ * Back and Forward cancel any pending swap and swap every grid whose page in the URL differs from
+ * the page it shows, from one fetch. A failure follows the link (click) or reloads (Back and
+ * Forward).
  *
  * @since 2.43.0
  */
@@ -125,7 +127,8 @@
 		} );
 	};
 
-	// Added entries sit below the fold, whatever the server decided for a direct visit.
+	// Entries fetched later load lazily and never carry fetchpriority, whatever the server decided
+	// for a direct visit.
 	var lazy = function( element ) {
 		element.querySelectorAll( 'img' ).forEach( function( img ) {
 			img.setAttribute( 'loading', 'lazy' );
@@ -253,27 +256,9 @@
 		}
 	};
 
-	var go = function( link, grid ) {
-		var href       = link.href;
-		var page       = pageOf( grid, href );
-		var controller = control();
-		var fail       = function() {
-			grid.removeAttribute( 'aria-busy' );
-			window.location.href = href;
-		};
-
-		// The page the grid already shows.
-		if ( link.hasAttribute( 'aria-current' ) || page === +grid.getAttribute( 'data-page' ) ) {
-			return;
-		}
-
-		if ( ! sameOrigin( href ) ) {
-			fail();
-			return;
-		}
-
-		// Links were rendered for the URL their grid was fetched with, so another grid's page in
-		// the current URL may be missing from them. Change only this grid's arg in the current URL.
+	// The current URL with only this grid's page changed. Links were rendered for the URL their grid
+	// was fetched with, so another grid's page in the current URL may be missing from them.
+	var urlFor = function( grid, page, hash ) {
 		var url = new URL( location.href );
 		var arg = 'mai-grid-' + keyOf( grid ) + '-page';
 
@@ -283,11 +268,39 @@
 			url.searchParams.delete( arg );
 		}
 
-		url.hash = new URL( href ).hash;
-		href     = url.href;
+		url.hash = hash;
+
+		return url.href;
+	};
+
+	var go = function( link, grid ) {
+		var href       = link.href;
+		var page       = pageOf( grid, href );
+		var controller = control();
+		var fail       = function() {
+			grid.removeAttribute( 'aria-busy' );
+			window.location.href = href;
+		};
+
+		// A click on the page the grid already shows does nothing.
+		if ( link.hasAttribute( 'aria-current' ) || page === +grid.getAttribute( 'data-page' ) ) {
+			return;
+		}
+
+		if ( ! sameOrigin( href ) ) {
+			fail();
+			return;
+		}
+
+		var hash = new URL( href ).hash;
+
+		href = urlFor( grid, page, hash );
 
 		grid.maiFetch = controller;
 		grid.setAttribute( 'aria-busy', 'true' );
+
+		// A live region added before the swap, so the first announcement is heard.
+		getLive( grid );
 
 		get( href, controller )
 			.then( function( doc ) {
@@ -301,7 +314,8 @@
 					return;
 				}
 
-				history.pushState( Object.assign( {}, history.state, { maiGrid: keyOf( grid ) } ), '', href );
+				// Built now, so a swap that finished on another grid in the meantime stays in the URL.
+				history.pushState( Object.assign( {}, history.state, { maiGrid: keyOf( grid ) } ), '', urlFor( grid, page, hash ) );
 
 				// The grid's id carries the theme's scroll-margin-top, which clears a sticky header.
 				if ( grid.getBoundingClientRect().top < ( parseFloat( getComputedStyle( grid ).scrollMarginTop ) || 0 ) ) {
@@ -341,6 +355,7 @@
 		try {
 			( more ? load : go )( link, grid );
 		} catch ( error ) {
+			release( grid, grid.maiFetch );
 			window.location.href = link.href;
 		}
 	} );
@@ -354,6 +369,7 @@
 		var grids      = Array.from( document.querySelectorAll( '[data-mai-grid][data-mai-swap]' ) ).filter( function( grid ) {
 			// Any fetch still loading, a click or an earlier Back or Forward, belongs to a history
 			// entry that is no longer current. Cancel it, so a click never adds history on top.
+			// Releasing with the grid's own controller clears its busy state.
 			stop( grid.maiFetch );
 			release( grid, grid.maiFetch );
 
@@ -370,38 +386,43 @@
 
 		popping = controller;
 
-		grids.forEach( function( grid ) {
-			grid.maiFetch = controller;
-			grid.setAttribute( 'aria-busy', 'true' );
-		} );
+		try {
+			grids.forEach( function( grid ) {
+				grid.maiFetch = controller;
+				grid.setAttribute( 'aria-busy', 'true' );
+				getLive( grid );
+			} );
 
-		get( url, controller )
-			.then( function( doc ) {
-				if ( popping !== controller ) {
-					return;
-				}
+			get( url, controller )
+				.then( function( doc ) {
+					if ( popping !== controller ) {
+						return;
+					}
 
-				grids.forEach( function( grid ) {
-					if ( ! swap( grid, find( doc, grid ), pageOf( grid, url ) ) ) {
-						throw new Error();
+					grids.forEach( function( grid ) {
+						if ( ! swap( grid, find( doc, grid ), pageOf( grid, url ) ) ) {
+							throw new Error();
+						}
+					} );
+				} )
+				.catch( function() {
+					// A reload keeps Forward. location.replace() would not do here: the URL usually ends
+					// in a hash, which makes it a same-document jump that fires popstate again.
+					if ( popping === controller ) {
+						location.reload();
+					}
+				} )
+				.finally( function() {
+					grids.forEach( function( grid ) {
+						release( grid, controller );
+					} );
+
+					if ( popping === controller ) {
+						popping = null;
 					}
 				} );
-			} )
-			.catch( function() {
-				// A reload keeps Forward. location.replace() would not do here: the URL usually ends
-				// in a hash, which makes it a same-document jump that fires popstate again.
-				if ( popping === controller ) {
-					location.reload();
-				}
-			} )
-			.finally( function() {
-				grids.forEach( function( grid ) {
-					release( grid, controller );
-				} );
-
-				if ( popping === controller ) {
-					popping = null;
-				}
-			} );
+		} catch ( error ) {
+			location.reload();
+		}
 	} );
 } )();
