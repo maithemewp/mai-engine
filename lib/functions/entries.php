@@ -16,6 +16,7 @@ defined( 'ABSPATH' ) || die;
  * Render the entries opening markup.
  *
  * @since 0.1.0
+ * @since 2.43.0 Adds the attributes of a paginated grid, and starts its entry index after earlier pages.
  *
  * @param array $args       Entries open args.
  * @param array $query_args Query args.
@@ -135,6 +136,13 @@ function mai_do_entries_open( $args, $query = null ) {
 
 	$atts['style'] .= sprintf( '--entry-meta-text-align:%s;', mai_get_align_text( $args['align_text'] ) );
 
+	// Pagination. Only a paginated grid carries a pagination type.
+	$paginated = isset( $args['pagination_type'] ) && '' !== $args['pagination_type'];
+
+	if ( $paginated ) {
+		$atts = mai_get_grid_entries_atts( $atts, $args );
+	}
+
 	genesis_markup(
 		[
 			'open'    => '<div %s>',
@@ -178,12 +186,30 @@ function mai_do_entries_open( $args, $query = null ) {
 
 	// Reset entry index.
 	mai_get_index( mai_get_entry_index_context( $args['context'] ), true );
+
+	// On page N the index carries on after the entries of earlier pages.
+	if ( $paginated ) {
+		if ( $query instanceof WP_Term_Query ) {
+			$per_page = (int) ( $query->query_vars['number'] ?? 0 );
+		} elseif ( $query instanceof WP_Query ) {
+			$per_page = (int) $query->get( 'posts_per_page' );
+		} else {
+			$per_page = (int) ( $args['posts_per_page'] ?? $args['number'] ?? 0 );
+		}
+
+		$start = mai_get_grid_entry_index_start( (int) ( $args['pagination_page'] ?? 1 ), max( 0, $per_page ) );
+
+		for ( $i = 0; $i < $start; $i++ ) {
+			mai_get_index( mai_get_entry_index_context( $args['context'] ) );
+		}
+	}
 }
 
 /**
  * Render the entries closing markup.
  *
  * @since 0.1.0
+ * @since 2.43.0 Adds the page links or Load More link of a paginated grid.
  *
  * @param array                       $args  Entries close args.
  * @param WP_Query|WP_Term_Query|null $query Query args.
@@ -202,6 +228,11 @@ function mai_do_entries_close( $args, $query = null ) {
 			],
 		]
 	);
+
+	// Page links or Load More, after .entries-wrap. Only a paginated grid carries a pagination type.
+	if ( isset( $args['pagination_type'] ) && '' !== $args['pagination_type'] ) {
+		echo mai_get_grid_pagination_html( $args );
+	}
 
 	genesis_markup(
 		[

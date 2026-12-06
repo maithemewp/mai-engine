@@ -166,6 +166,147 @@ function mai_get_posts_nav_with_classes( $pagination, $type ) {
 	return $tags->get_updated_html();
 }
 
+/**
+ * Gets a paginated grid's pagination: page links or a Load More link.
+ *
+ * Numeric and Previous / Next copy the archive markup Genesis builds
+ * (genesis_numeric_posts_nav() and genesis_prev_next_posts_nav()) with the Mai wrap and
+ * button classes, so archive pagination styles apply. Every link is nofollow and jumps to
+ * the grid. In the editor preview the links stay out of the tab order.
+ *
+ * @since 2.43.0
+ *
+ * @param array $args The grid args.
+ *
+ * @return string
+ */
+function mai_get_grid_pagination_html( array $args ): string {
+	$type = (string) ( $args['pagination_type'] ?? '' );
+
+	if ( '' === $type ) {
+		return '';
+	}
+
+	$key      = (string) ( $args['pagination_key'] ?? '' );
+	$page     = max( 1, (int) ( $args['pagination_page'] ?? 1 ) );
+	$has_next = ! empty( $args['pagination_has_next'] );
+	$max      = min( (int) ( $args['pagination_total'] ?? 0 ), mai_get_grid_max_page( $args ) );
+	$anchor   = mai_get_grid_anchor( $args );
+
+	// Numeric needs a total. Without one it shows Previous / Next.
+	if ( 'numeric' === $type && $max < 1 ) {
+		$type = 'prev-next';
+	}
+
+	$link = static function ( int $number, string $label, string $atts = '' ) use ( $key, $anchor ): string {
+		return sprintf( '<a href="%s"%s rel="nofollow">%s</a>', esc_url( mai_get_grid_page_url( $key, $number, $anchor ) ), $atts, $label );
+	};
+
+	// The archive filters, so a site that renames the archive links renames these too.
+	$previous = apply_filters( 'genesis_prev_link_text', esc_html__( 'Previous', 'mai-engine' ) );
+	$next     = apply_filters( 'genesis_next_link_text', esc_html__( 'Next', 'mai-engine' ) );
+
+	switch ( $type ) {
+		case 'numeric':
+			if ( $max <= 1 ) {
+				return '';
+			}
+
+			$before = sprintf( '<span class="screen-reader-text">%s</span>', esc_html__( 'Page', 'mai-engine' ) );
+			$omit   = sprintf( '<li class="pagination-omission"><span class="screen-reader-text">%s</span> &#x02026;</li> ' . "\n", esc_html__( 'Interim pages omitted', 'mai-engine' ) );
+			$links  = [ $page ];
+
+			if ( $page >= 3 ) {
+				$links[] = $page - 1;
+				$links[] = $page - 2;
+			}
+
+			if ( ( $page + 2 ) <= $max ) {
+				$links[] = $page + 2;
+				$links[] = $page + 1;
+			}
+
+			sort( $links );
+
+			$html = '<ul>';
+
+			if ( $page > 1 ) {
+				$html .= sprintf( '<li class="pagination-previous">%s</li>' . "\n", $link( $page - 1, $previous ) );
+			}
+
+			if ( ! in_array( 1, $links, true ) ) {
+				$html .= sprintf( '<li%s>%s</li>' . "\n", 1 === $page ? ' class="active"' : '', $link( 1, trim( $before . ' 1' ) ) );
+
+				if ( ! in_array( 2, $links, true ) ) {
+					$html .= $omit;
+				}
+			}
+
+			foreach ( $links as $number ) {
+				$current = $page === $number;
+				$html   .= sprintf( '<li%s>%s</li>' . "\n", $current ? ' class="active" ' : '', $link( $number, trim( $before . ' ' . $number ), $current ? ' aria-current="page"' : '' ) );
+			}
+
+			if ( ! in_array( $max, $links, true ) ) {
+				if ( ! in_array( $max - 1, $links, true ) ) {
+					$html .= $omit;
+				}
+
+				$html .= sprintf( '<li%s>%s</li>' . "\n", $page === $max ? ' class="active"' : '', $link( $max, trim( $before . ' ' . $max ) ) );
+			}
+
+			if ( $page < $max ) {
+				$html .= sprintf( '<li class="pagination-next">%s</li>' . "\n", $link( $page + 1, $next ) );
+			}
+
+			$html .= '</ul>';
+			$open  = sprintf( '<div class="archive-pagination pagination archive-pagination-numeric" role="navigation" aria-label="%s">', esc_attr__( 'Pagination', 'mai-engine' ) );
+		break;
+
+		case 'prev-next':
+			$html  = $page > 1 ? sprintf( '<div class="pagination-previous">%s</div>', $link( $page - 1, $previous ) ) : '';
+			$html .= $has_next ? sprintf( '<div class="pagination-next">%s</div>', $link( $page + 1, $next ) ) : '';
+
+			if ( '' === $html ) {
+				return '';
+			}
+
+			$open = '<div class="archive-pagination pagination archive-pagination-prev-next">';
+		break;
+
+		case 'load-more':
+			if ( ! $has_next ) {
+				return '';
+			}
+
+			$html = mai_get_load_more_html( mai_get_grid_page_url( $key, $page + 1 ), $anchor );
+		break;
+
+		default:
+			return '';
+	}
+
+	// Page links get the archive wrap and button classes. The wrap sits inside, as on archives.
+	if ( 'load-more' !== $type ) {
+		$html = sprintf( '%s<div class="wrap archive-pagination-wrap archive-pagination-%s-wrap">%s</div></div>', $open, $type, $html );
+		$html = mai_get_posts_nav_with_classes( $html, $type );
+	}
+
+	// The editor preview shows the links, but they lead nowhere there.
+	if ( ! empty( $args['preview'] ) ) {
+		$tags = new WP_HTML_Tag_Processor( $html );
+
+		while ( $tags->next_tag( 'A' ) ) {
+			$tags->set_attribute( 'tabindex', '-1' );
+			$tags->set_attribute( 'aria-disabled', 'true' );
+		}
+
+		$html = $tags->get_updated_html();
+	}
+
+	return $html;
+}
+
 add_filter( 'genesis_markup_pagination-previous_content', 'mai_adjacent_entry', 10, 2 );
 add_filter( 'genesis_markup_pagination-next_content', 'mai_adjacent_entry', 10, 2 );
 /**

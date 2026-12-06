@@ -225,3 +225,159 @@ function mai_get_grid_pagination_type( array $args ): string {
 function mai_sanitize_grid_pagination( string $value ): string {
 	return in_array( $value, [ 'numeric', 'prev-next', 'load-more' ], true ) ? $value : '';
 }
+
+/**
+ * Gets the ID a paginated grid's links jump to.
+ *
+ * The grid's own anchor when it has one, as mai_do_entries_open() prints it, otherwise
+ * mai-grid-{key}.
+ *
+ * @since 2.43.0
+ *
+ * @param array $args The grid args.
+ *
+ * @return string
+ */
+function mai_get_grid_anchor( array $args ): string {
+	$anchor = isset( $args['id'] ) && $args['id'] ? sanitize_key( (string) $args['id'] ) : '';
+
+	return '' !== $anchor ? $anchor : 'mai-grid-' . (string) ( $args['pagination_key'] ?? '' );
+}
+
+/**
+ * Adds a paginated grid's attributes to its .entries element.
+ *
+ * A grid without pagination gets its attributes back untouched.
+ *
+ * @since 2.43.0
+ *
+ * @param array $atts The .entries attributes.
+ * @param array $args The grid args.
+ *
+ * @return array
+ */
+function mai_get_grid_entries_atts( array $atts, array $args ): array {
+	if ( '' === (string) ( $args['pagination_type'] ?? '' ) ) {
+		return $atts;
+	}
+
+	$key   = (string) ( $args['pagination_key'] ?? '' );
+	$page  = max( 1, (int) ( $args['pagination_page'] ?? 1 ) );
+	$total = (int) ( $args['pagination_total'] ?? 0 );
+
+	$atts['data-mai-grid'] = $key;
+	$atts['data-page']     = (string) $page;
+
+	if ( $total > 0 ) {
+		$atts['data-pages'] = (string) $total;
+	}
+
+	if ( ! empty( $args['pagination_has_next'] ) ) {
+		$atts['data-next'] = esc_url_raw( mai_get_grid_page_url( $key, $page + 1 ) );
+	}
+
+	if ( empty( $atts['id'] ) ) {
+		$atts['id'] = mai_get_grid_anchor( $args );
+	}
+
+	return $atts;
+}
+
+/**
+ * Gets how many entries come before the first entry of a page.
+ *
+ * mai_do_entries_open() moves the entry index on by this, so the first entry of page 2 gets
+ * per page + 1.
+ *
+ * @since 2.43.0
+ *
+ * @param int $page     The page number.
+ * @param int $per_page The entries per page.
+ *
+ * @return int
+ */
+function mai_get_grid_entry_index_start( int $page, int $per_page ): int {
+	return max( 0, ( $page - 1 ) * $per_page );
+}
+
+/**
+ * Gets the Load More link's classes and text.
+ *
+ * @since 2.43.0
+ *
+ * @return array
+ */
+function mai_get_load_more_args(): array {
+	$defaults = [
+		'button_wrap_class'   => 'has-xl-margin-top has-text-align-center',
+		'button_class'        => 'button',
+		'button_text'         => __( 'Load More', 'mai-engine' ),
+		'button_text_loading' => '<svg style="animation:mailoadmorespin 2s linear infinite;" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-loader"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 6l0 -3" /><path d="M16.25 7.75l2.15 -2.15" /><path d="M18 12l3 0" /><path d="M16.25 16.25l2.15 2.15" /><path d="M12 18l0 3" /><path d="M7.75 16.25l-2.15 2.15" /><path d="M6 12l-3 0" /><path d="M7.75 7.75l-2.15 -2.15" /></svg>',
+		'no_entries_text'     => __( 'No more entries to show', 'mai-engine' ),
+		'no_entries_class'    => 'mai-no-entries has-md-margin-top has-text-align-center',
+	];
+
+	/**
+	 * Filters the Load More link's classes and text. The same filter Mai Load More used.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @param array $args The classes and text.
+	 */
+	$args = apply_filters( 'mai_load_more_args', $defaults );
+
+	return wp_parse_args( is_array( $args ) ? $args : [], $defaults );
+}
+
+/**
+ * Gets the Load More link.
+ *
+ * @since 2.43.0
+ *
+ * @param string $url      The next page's URL.
+ * @param string $fragment The ID to jump to, without the #.
+ * @param bool   $nofollow Whether search engines should skip the link. Archives leave it off.
+ *
+ * @return string
+ */
+function mai_get_load_more_html( string $url, string $fragment, bool $nofollow = true ): string {
+	$args = mai_get_load_more_args();
+	$href = '' !== $fragment ? "{$url}#{$fragment}" : $url;
+
+	return sprintf(
+		'<p class="%s"><a class="%s" href="%s"%s data-loading="%s" data-no-entries="%s" data-no-entries-class="%s">%s</a></p>',
+		esc_attr( (string) $args['button_wrap_class'] ),
+		esc_attr( trim( 'mai-load-more ' . (string) $args['button_class'] ) ),
+		esc_url( $href ),
+		$nofollow ? ' rel="nofollow"' : '',
+		esc_attr( (string) $args['button_text_loading'] ),
+		esc_attr( (string) $args['no_entries_text'] ),
+		esc_attr( (string) $args['no_entries_class'] ),
+		esc_html( (string) $args['button_text'] )
+	);
+}
+
+add_filter( 'wp_robots', 'mai_grid_page_robots' );
+/**
+ * Keeps page 2 and later of a paginated grid out of search results.
+ *
+ * @since 2.43.0
+ *
+ * @param array $robots The robots directives.
+ *
+ * @return array
+ */
+function mai_grid_page_robots( array $robots ): array {
+	foreach ( $_GET as $name => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( ! is_scalar( $value ) || ! preg_match( '/^mai-grid-[a-f0-9]{8}(?:-\d+)?-page$/', (string) $name ) ) {
+			continue;
+		}
+
+		if ( absint( $value ) >= 2 ) {
+			$robots['noindex'] = true;
+			break;
+		}
+	}
+
+	return $robots;
+}

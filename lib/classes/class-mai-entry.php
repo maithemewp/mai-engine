@@ -152,6 +152,7 @@ class Mai_Entry {
 	 * Renders the entry.
 	 *
 	 * @since 0.1.0
+	 * @since 2.43.0 Adds data-id to the entries of a paginated grid.
 	 *
 	 * @return void
 	 */
@@ -246,6 +247,11 @@ class Mai_Entry {
 		// Term classes.
 		if ( 'term' === $this->type ) {
 			$atts['class'] .= sprintf( ' term-%s type-%s %s-%s', $this->entry->term_id, $this->entry->taxonomy, $this->entry->taxonomy, $this->entry->slug );
+		}
+
+		// The entry's ID, so Load More can skip entries already shown.
+		if ( $this->has_id_attribute() ) {
+			$atts['data-id'] = (string) $this->id;
 		}
 
 		// Remove duplicate classes.
@@ -432,6 +438,30 @@ class Mai_Entry {
 	}
 
 	/**
+	 * Checks whether the entry carries its ID in a data-id attribute.
+	 *
+	 * Entries of a paginated grid do, so Load More can skip entries already in the grid.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @return bool
+	 */
+	protected function has_id_attribute(): bool {
+		return '' !== (string) ( $this->args['pagination_type'] ?? '' );
+	}
+
+	/**
+	 * Checks whether the entry is on page 2 or later of a paginated grid.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @return bool
+	 */
+	protected function is_later_page(): bool {
+		return '' !== (string) ( $this->args['pagination_type'] ?? '' ) && (int) ( $this->args['pagination_page'] ?? 1 ) > 1;
+	}
+
+	/**
 	 * Gets the entry ID.
 	 *
 	 * @since 0.1.0
@@ -598,6 +628,7 @@ class Mai_Entry {
 	 *
 	 * @since 0.1.0
 	 * @since 2.42.0 Marks a shaped image and gives it its own ratio.
+	 * @since 2.43.0 Lazy loads the image on page 2 and later of a paginated grid.
 	 *
 	 * @return string
 	 */
@@ -625,6 +656,12 @@ class Mai_Entry {
 		if ( $this->aspect_ratio ) {
 			$attr['class'] .= ' has-aspect-ratio';
 			$attr['style']  = "--aspect-ratio:{$this->aspect_ratio};";
+		}
+
+		// Page 2 and later of a grid sit below the fold, or are appended by Load More, so they
+		// never load eagerly. WordPress then adds no fetchpriority="high" either.
+		if ( $this->is_later_page() ) {
+			$attr['loading'] = 'lazy';
 		}
 
 		$image = wp_get_attachment_image( $image_id, $this->image_size, false, $attr );
