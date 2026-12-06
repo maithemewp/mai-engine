@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.43.0 (TBD)
+* Added: Pagination setting for Mai Post Grid and Mai Term Grid blocks, with Numeric, Previous / Next and Load More.
+* Added: Load More option for content archives in the Customizer.
+* Added: [Developers] `mai_post_grid_should_count`, `mai_term_grid_should_count` and `mai_grid_max_page` filters.
+* Changed: Load More now runs from Mai Engine. The Mai Load More plugin can be removed.
+* Changed: [Security] Load More no longer uses an admin-ajax endpoint that ran queries from browser input.
+
 ## 2.42.0 (unreleased)
 * Changed: Mai no longer rewrites the HTML of icons, blocks, pagination, comment links, shortcodes and recipe cards when it adds classes or styles, so SVG attributes such as `viewBox` keep their case.
 * Changed: On WordPress 6.9 and newer, pages no longer load WordPress's old gradient, gray and font size classes, which trims about 1 KB from the block styles on every page. Old posts that still use these classes lose those sizes and colors.

@@ -1,42 +1,47 @@
 # State
-Updated: 2026-12-06 by Claude (grid pagination spec and plan agreed)
+Updated: 2026-12-06 by Claude
 
 ## Now
-- **Grid pagination and Load More: spec and plan agreed with Mike, build not started.** Spec `docs/specs/2026-12-06-grid-pagination.md`, plan `docs/plans/2026-12-06-grid-pagination.md`, both committed on `develop` locally (not pushed). Mai Post Grid and Mai Term Grid get real page URLs (`?mai-grid-{8 hex}-page=N`) and a Pagination setting (None, Numeric, Previous / Next, Load More). Archive Load More joins the existing Customizer "Entry Pagination Type". Mai Load More gets removed from every site in one sweep after the release, closing its open admin-ajax endpoint. Never-count filters: `mai_post_grid_should_count`, `mai_term_grid_should_count`.
-- Coordinated with the Mai Load More session (advises only) and the mai-reactions session, which adds its `should_count` callbacks after the engine ships.
-- **2.42.0-beta.2 is out (2026-11-24):** `develop` and `beta` on GitHub at `8fd30a48f`. Beta.1 content and the widget area fixes are described in `git show b20281f8b:STATE.md`.
+- **Grid pagination and Load More are built on branch `grid-pagination`** (from `develop` `922c55baa`), all 9 plan tasks committed locally, not pushed. Spec `docs/specs/2026-12-06-grid-pagination.md`, plan `docs/plans/2026-12-06-grid-pagination.md`, build ledger and task reports in `.superpowers/sdd/2026-12-06-grid-pagination/`.
+- Mai Post Grid and Mai Term Grid have a Pagination setting (None, Numeric, Previous / Next, Load More) with real page URLs (`?mai-grid-{8 hex}-page=N`, nofollow links, noindex on page 2 and later). Content archives get Load More in the Customizer "Entry Pagination Type". Load More runs from the engine; the old Mai Load More admin-ajax actions answer with an error when that plugin is gone.
+- `CHANGES.md` has a `2.43.0 (TBD)` section. The plugin version is unchanged.
+- **2.42.0-beta.2 is out (2026-11-24):** `develop` and `beta` on GitHub at `8fd30a48f`.
 
 ## Next
-1. Build the grid pagination plan in a fresh session on a branch from `develop`, committing per task locally. No push until Mike reviews the branch.
-2. Beta soak for 2.42.0, then promote to `master` on Mike's yes; Mike publishes the GitHub Release himself.
-3. Then walk `TODO.md` with Mike, one item at a time.
-
-## GitHub batch, on hold until Mike names the time
-GitHub actions notify the team, so nothing here fires during the workday or without Mike's say-so. Nothing is queued.
+1. Final code review of the branch (`/pr-review-toolkit:review-pr`), one commit per confirmed fix.
+2. Mike reviews the branch. Nothing is pushed until he has.
+3. Merge into `develop` on his yes. The release that carries it is his call (expected 2.43.0).
+4. After the release: mai-reactions and mai-collections add their `should_count` callbacks; the Mai Load More sweep (delete the plugin, purge page caches and CDN, check child themes for `button.mai-load-more`, archive the repo).
 
 ## Blocked / waiting on
+- Mike's review of `grid-pagination`. Items for him are in the ledger `progress.md` under "FOR MIKE" and in the "Calls made without Mike" list in the spec:
+  - mai-performance-media needs a change: with a grid's Image Loading set to Eager it makes page 2 images eager and can give one `fetchpriority="high"`. Suggested fix in `task-5-report.md` ("Eager images"). Not made, that repo is out of scope.
+  - Test content left on local-site-a from Task 7: posts 467 to 476, pages 477 to 480.
+- `develop` has local doc commits not on GitHub. Push only with Mike's yes.
 - Hindsight is off on purpose (`"disabled": true` in `~/.agents/hindsight/coding-agent.json`).
-- `develop` has local doc commits not on GitHub (spec, plan, this file). Push only with Mike's yes.
 
 ## Verify
-- `composer test-unit` (307, 11 skipped), `composer test-integration -- --order-by=random` (831).
+- `composer test-unit` (307, 11 skipped), `composer test-integration -- --order-by=random` (898).
 - A clean tree must rebuild byte for byte: `npx gulp build:css` and `npx gulp build:js`, then `git status` shows nothing.
 - Deployable check on the committed tree: `git worktree add --detach /tmp/tp-guard HEAD && php vendor/bin/deployable-guard check --root=/tmp/tp-guard; git worktree remove --force /tmp/tp-guard`.
+- Performance on news-site-a (about 85,000 posts, 12 per page, page cache bypassed with an uncached query arg), measured 2026-12-06, medians of 10:
+  - Full page, Redis off: Load More page 1 1089 ms, page 2 1093 ms; Numeric page 1 1119 ms, page 2 1108 ms; a page with no grid 1075 ms.
+  - Full page, Redis on: Load More 2604 / 2650 ms, Numeric 2613 / 2611 ms, no grid 2347 ms. The local Redis setup is slower and noisy for every page, grid or not.
+  - Grid query alone, caches off: today's query (12 rows) 0.18 to 0.20 ms of SQL; Load More (13 rows) 0.16 to 0.20 ms, page 2 the same. Numeric adds `SQL_CALC_FOUND_ROWS`: 22 ms of SQL, about 24 ms for `get_query()` on page 1 and 2.
+- noindex with Yoast active: `noindex, follow` on `?mai-grid-{key}-page=2`; page 1 keeps Yoast's normal index robots.
 
 ## Gotchas
-- The integration harness cannot run `Mai_Grid::render()`: `entries.php`, `genesis_markup()` and the real `mai_do_entry()` are not loaded (`plugin-loader.php:76-97`). Test grids through `get_query()` and pure builders; check markup wiring on a local site.
-- `lib/fields/wp-term-query.php` is not loaded in the integration harness yet, so a term `Mai_Grid` fatals there until it is added.
+- The integration harness cannot run `Mai_Grid::render()`: `entries.php`, `genesis_markup()` and the real `mai_do_entry()` are not loaded (`plugin-loader.php`). Test grids through `get_query()` and pure builders; check markup on a local site.
 - WP_Term_Query builds `"$orderby $order"`, so never append a direction to a term `orderby` clause.
-- The pre-commit hook rejects client plugin and site names, even in docs.
-- Never give `.entry-image` a global `aspect-ratio`, not even `auto`. It replaces the ratio a lazy `sizes="auto"` image takes from its attributes and the image collapses.
-- The browser target also drives cssnano and Parcel, so a target change touches `blocks.js` too. `package-lock.json` is ignored, so pin tool versions in `package.json`.
-- In `CHANGES.md`, tagged lines (`[Developers]`, `[Security]`) sit together inside each Added, Changed or Fixed group.
+- `get_attribute()` returns `null` or `true` as well as strings; guard every read with `is_string()`.
+- Grid page links and Load More use `mai_get_grid_page_url()`, which builds from `home_url()`. Never build them from the raw request host.
+- The pre-commit hook rejects client plugin and site names, even in docs. Run `wp` against local sites from `/tmp`; stand-ins are in `docs-local/site-key.md`.
+- Never `wp cache flush` on Redis sites; use `mai_cache( 'grid' )->flush()` through `wp eval`. `wp redis enable` also flushes all of Redis.
+- In `CHANGES.md`, tagged lines (`[Developers]`, `[Security]`) sit after the plain lines inside each Added, Changed or Fixed group.
 - Never run two integration runs at once. A targeted run reinstalls the shared test DB.
-- `phpcs.xml.dist` errors out (`minimum_supported_version`). `php vendor/bin/phpcs --standard=WordPress <file>` works but flags short arrays everywhere.
+- The integration harness never loads `lib/functions/deprecated.php`; tests that need it, or `lib/functions/images.php`, require it in a separate process.
 - The main tree's own `composer.lock` (ignored by git) is stale. Refresh it in a worktree, never with `composer update` in the main tree.
 - Update vendored packages only in a clean worktree with `composer dump-autoload --no-dev --optimize`, then run deployable-guard. Never commit a with-dev autoloader: it takes every site down on deploy.
-- The integration harness never loads `lib/functions/deprecated.php`; tests that need it, or `lib/functions/images.php`, require it in a separate process. Global function stubs go in `tests/phpunit/integration/plugin-loader.php`.
-- `get_attribute()` returns `null` or `true` as well as strings; guard every read with `is_string()`.
-- Run `wp` against local sites from `/tmp`. Never write a client site, server or local `.test` name into this repo (stand-ins in `docs-local/site-key.md`).
-- Never `wp cache flush` on Redis sites. Use `mai_cache( 'css' )->flush()` (or `'grid'`) through `wp eval`.
+- Never give `.entry-image` a global `aspect-ratio`, not even `auto`. A lazy `sizes="auto"` image collapses.
+- `phpcs.xml.dist` errors out (`minimum_supported_version`); `php vendor/bin/phpcs --standard=WordPress <file>` works.
 - How Mai Engine releases, and older gotchas, are in `git show 0f34a094d:STATE.md`.
