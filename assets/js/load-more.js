@@ -3,7 +3,7 @@
  *
  * One delegated click listener and nothing else at load. A click fetches the link's URL (the
  * grid's next page, a normal server render), finds the same grid in it and appends its new
- * entries. Any failure follows the link instead.
+ * entries. Any failure, a fetch that hangs, or a page that adds nothing follows the link instead.
  *
  * @since 2.43.0
  */
@@ -83,7 +83,13 @@
 
 		setLoading( link, true );
 
-		fetch( href, { credentials: 'same-origin' } )
+		// A fetch that hangs gives up after 15 seconds and follows the link instead.
+		var controller = window.AbortController && new AbortController();
+		var timer      = controller && setTimeout( function() {
+			controller.abort();
+		}, 15000 );
+
+		fetch( href, { credentials: 'same-origin', signal: controller ? controller.signal : undefined } )
 			.then( function( response ) {
 				if ( ! response.ok ) {
 					throw new Error( response.status );
@@ -108,6 +114,13 @@
 					var id = entry.getAttribute( 'data-id' );
 					return ! id || ! seen.has( id );
 				} );
+
+				// No progress, such as a page cache that ignores the query string and serves the
+				// same page again. Follow the link rather than loop.
+				if ( ! added.length || ! ( +fetched.getAttribute( 'data-page' ) > +grid.getAttribute( 'data-page' ) ) ) {
+					follow();
+					return;
+				}
 
 				// Appended entries sit below the fold, whatever the server decided for a direct visit.
 				added.forEach( function( entry ) {
@@ -153,7 +166,10 @@
 
 				live.textContent = ( 1 === added.length ? one : loaded ).replace( '%d', added.length );
 			} )
-			.catch( follow );
+			.catch( follow )
+			.finally( function() {
+				clearTimeout( timer );
+			} );
 	};
 
 	document.addEventListener( 'click', function( event ) {
@@ -172,6 +188,10 @@
 			return;
 		}
 
-		load( link, grid );
+		try {
+			load( link, grid );
+		} catch ( error ) {
+			window.location.href = link.href;
+		}
 	} );
 } )();
