@@ -1,9 +1,15 @@
 /**
- * Mai Engine Load More.
+ * Mai Engine Load More and grid page swaps.
  *
- * One delegated click listener and nothing else at load. A click fetches the link's URL (the
- * grid's next page, a normal server render), finds the same grid in it and appends its new
- * entries. Any failure, a fetch that hangs, or a page that adds nothing follows the link instead.
+ * One delegated click listener and one popstate listener, nothing else at load.
+ *
+ * Load More: a click fetches the link's URL (the grid's next page, a normal server render), finds
+ * the same grid in it and appends its new entries. Any failure, a fetch that hangs, or a page that
+ * adds nothing follows the link instead.
+ *
+ * Swapping grids (Numeric and Previous / Next in a grid): a click fetches the link's URL the same
+ * way and replaces the grid's entries and pagination, then adds a history entry. Back and Forward
+ * swap every grid whose page in the URL differs from the page it shows, from one fetch.
  *
  * @since 2.43.0
  */
@@ -63,6 +69,70 @@
 		return live;
 	};
 
+	var keyOf = function( grid ) {
+		return grid.getAttribute( 'data-mai-grid' );
+	};
+
+	// The page a URL asks of a grid, read the way mai_get_requested_grid_page() reads it.
+	var pageOf = function( grid, url ) {
+		return Math.max( 1, parseInt( new URL( url, location.href ).searchParams.get( 'mai-grid-' + keyOf( grid ) + '-page' ), 10 ) || 1 );
+	};
+
+	// An abort handle. Its identity also tells a fetch whether it still owns its grid.
+	var control = function() {
+		return window.AbortController ? new AbortController() : {};
+	};
+
+	var stop = function( controller ) {
+		if ( controller && controller.abort ) {
+			controller.abort();
+		}
+	};
+
+	// Fetches and parses a page of this site. A fetch that hangs gives up after 15 seconds.
+	var get = function( url, controller ) {
+		var timer = setTimeout( function() {
+			stop( controller );
+		}, 15000 );
+
+		return fetch( url, { credentials: 'same-origin', signal: controller.signal } )
+			.then( function( response ) {
+				if ( ! response.ok ) {
+					throw new Error( response.status );
+				}
+
+				return response.text();
+			} )
+			.then( function( html ) {
+				return new DOMParser().parseFromString( html, 'text/html' );
+			} )
+			.finally( function() {
+				clearTimeout( timer );
+			} );
+	};
+
+	var find = function( doc, grid ) {
+		return doc.querySelector( '[data-mai-grid="' + CSS.escape( keyOf( grid ) ) + '"]' );
+	};
+
+	var copy = function( grid, fetched, names ) {
+		names.forEach( function( name ) {
+			if ( fetched.hasAttribute( name ) ) {
+				grid.setAttribute( name, fetched.getAttribute( name ) );
+			} else {
+				grid.removeAttribute( name );
+			}
+		} );
+	};
+
+	// Added entries sit below the fold, whatever the server decided for a direct visit.
+	var lazy = function( element ) {
+		element.querySelectorAll( 'img' ).forEach( function( img ) {
+			img.setAttribute( 'loading', 'lazy' );
+			img.removeAttribute( 'fetchpriority' );
+		} );
+	};
+
 	var load = function( link, grid ) {
 		var href   = link.href;
 		var wrap   = grid.querySelector( ':scope > .entries-wrap' );
@@ -83,23 +153,9 @@
 
 		setLoading( link, true );
 
-		// A fetch that hangs gives up after 15 seconds and follows the link instead.
-		var controller = window.AbortController && new AbortController();
-		var timer      = controller && setTimeout( function() {
-			controller.abort();
-		}, 15000 );
-
-		fetch( href, { credentials: 'same-origin', signal: controller ? controller.signal : undefined } )
-			.then( function( response ) {
-				if ( ! response.ok ) {
-					throw new Error( response.status );
-				}
-
-				return response.text();
-			} )
-			.then( function( html ) {
-				var doc     = new DOMParser().parseFromString( html, 'text/html' );
-				var fetched = doc.querySelector( '[data-mai-grid="' + CSS.escape( grid.getAttribute( 'data-mai-grid' ) ) + '"]' );
+		get( href, control() )
+			.then( function( doc ) {
+				var fetched = find( doc, grid );
 				var source  = fetched && fetched.querySelector( ':scope > .entries-wrap' );
 
 				if ( ! source ) {
@@ -122,23 +178,12 @@
 					return;
 				}
 
-				// Appended entries sit below the fold, whatever the server decided for a direct visit.
 				added.forEach( function( entry ) {
-					entry.querySelectorAll( 'img' ).forEach( function( img ) {
-						img.setAttribute( 'loading', 'lazy' );
-						img.removeAttribute( 'fetchpriority' );
-					} );
-
+					lazy( entry );
 					wrap.append( entry );
 				} );
 
-				[ 'data-page', 'data-next' ].forEach( function( name ) {
-					if ( fetched.hasAttribute( name ) ) {
-						grid.setAttribute( name, fetched.getAttribute( name ) );
-					} else {
-						grid.removeAttribute( name );
-					}
-				} );
+				copy( grid, fetched, [ 'data-page', 'data-next' ] );
 
 				var next = fetched.querySelector( 'a.mai-load-more' );
 
@@ -166,15 +211,120 @@
 
 				live.textContent = ( 1 === added.length ? one : loaded ).replace( '%d', added.length );
 			} )
-			.catch( follow )
+			.catch( follow );
+	};
+
+	// Replaces a grid's entries and pagination with the fetched grid's. False, changing nothing,
+	// when the fetched page has no such grid or shows another page than the one asked for.
+	var swap = function( grid, fetched, page ) {
+		var wrap   = grid.querySelector( ':scope > .entries-wrap' );
+		var source = fetched && fetched.querySelector( ':scope > .entries-wrap' );
+
+		if ( ! wrap || ! source || page !== +fetched.getAttribute( 'data-page' ) ) {
+			return false;
+		}
+
+		var nav  = grid.querySelector( ':scope > .archive-pagination' );
+		var next = fetched.querySelector( ':scope > .archive-pagination' );
+
+		lazy( source );
+		wrap.replaceChildren.apply( wrap, Array.from( source.children ) );
+
+		if ( nav && next ) {
+			nav.replaceWith( next );
+		} else if ( nav ) {
+			nav.remove();
+		} else if ( next ) {
+			wrap.after( next );
+		}
+
+		copy( grid, fetched, [ 'data-page', 'data-pages', 'data-next' ] );
+
+		getLive( grid ).textContent = ( grid.getAttribute( 'data-page-loaded' ) || '' ).replace( '%d', page );
+
+		return true;
+	};
+
+	// Ends a grid's fetch, unless a newer one has taken the grid over.
+	var release = function( grid, controller ) {
+		if ( grid.maiFetch === controller ) {
+			grid.maiFetch = null;
+			grid.removeAttribute( 'aria-busy' );
+		}
+	};
+
+	var go = function( link, grid ) {
+		var href       = link.href;
+		var page       = pageOf( grid, href );
+		var controller = control();
+		var fail       = function() {
+			grid.removeAttribute( 'aria-busy' );
+			window.location.href = href;
+		};
+
+		// The page the grid already shows.
+		if ( link.hasAttribute( 'aria-current' ) || page === +grid.getAttribute( 'data-page' ) ) {
+			return;
+		}
+
+		if ( ! sameOrigin( href ) ) {
+			fail();
+			return;
+		}
+
+		// Links were rendered for the URL their grid was fetched with, so another grid's page in
+		// the current URL may be missing from them. Change only this grid's arg in the current URL.
+		var url = new URL( location.href );
+		var arg = 'mai-grid-' + keyOf( grid ) + '-page';
+
+		if ( page > 1 ) {
+			url.searchParams.set( arg, page );
+		} else {
+			url.searchParams.delete( arg );
+		}
+
+		url.hash = new URL( href ).hash;
+		href     = url.href;
+
+		grid.maiFetch = controller;
+		grid.setAttribute( 'aria-busy', 'true' );
+
+		get( href, controller )
+			.then( function( doc ) {
+				// Back or Forward took this grid over, so it neither swaps nor adds history.
+				if ( grid.maiFetch !== controller ) {
+					return;
+				}
+
+				if ( ! swap( grid, find( doc, grid ), page ) ) {
+					fail();
+					return;
+				}
+
+				history.pushState( Object.assign( {}, history.state, { maiGrid: keyOf( grid ) } ), '', href );
+
+				// The grid's id carries the theme's scroll-margin-top, which clears a sticky header.
+				if ( grid.getBoundingClientRect().top < ( parseFloat( getComputedStyle( grid ).scrollMarginTop ) || 0 ) ) {
+					grid.scrollIntoView();
+				}
+
+				grid.setAttribute( 'tabindex', '-1' );
+				grid.focus( { preventScroll: true } );
+			} )
+			.catch( function() {
+				if ( grid.maiFetch === controller ) {
+					fail();
+				}
+			} )
 			.finally( function() {
-				clearTimeout( timer );
+				release( grid, controller );
 			} );
 	};
 
 	document.addEventListener( 'click', function( event ) {
-		var link = event.target.closest && event.target.closest( 'a.mai-load-more' );
-		var grid = link && link.closest( '[data-mai-grid]' );
+		var link = event.target.closest && event.target.closest( 'a' );
+		var more = link && link.matches( '.mai-load-more' );
+		var grid = link && ( more || link.closest( '[data-mai-grid][data-mai-swap] > .archive-pagination' ) ) && link.closest( '[data-mai-grid]' );
 
 		// Modified and non-primary clicks open the page as usual, in a new tab for example.
 		if ( ! grid || event.defaultPrevented || 0 !== event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) {
@@ -184,14 +334,71 @@
 		event.preventDefault();
 
 		// A link cannot be disabled, so ignore clicks while a page loads.
-		if ( 'true' === link.getAttribute( 'aria-disabled' ) ) {
+		if ( more ? 'true' === link.getAttribute( 'aria-disabled' ) : grid.hasAttribute( 'aria-busy' ) ) {
 			return;
 		}
 
 		try {
-			load( link, grid );
+			( more ? load : go )( link, grid );
 		} catch ( error ) {
 			window.location.href = link.href;
 		}
+	} );
+
+	var popping;
+
+	// Back and Forward. History entries are compared by URL, never by their state.
+	window.addEventListener( 'popstate', function() {
+		var url        = location.href;
+		var controller = control();
+		var grids      = Array.from( document.querySelectorAll( '[data-mai-grid][data-mai-swap]' ) ).filter( function( grid ) {
+			return pageOf( grid, url ) !== +grid.getAttribute( 'data-page' );
+		} );
+
+		// An earlier Back or Forward still loading asked for a URL that is no longer current.
+		stop( popping );
+		popping = null;
+
+		// Nothing differs, such as an anchor jump or an entry no swap made.
+		if ( ! grids.length ) {
+			return;
+		}
+
+		popping = controller;
+
+		grids.forEach( function( grid ) {
+			stop( grid.maiFetch );
+			grid.maiFetch = controller;
+			grid.setAttribute( 'aria-busy', 'true' );
+		} );
+
+		get( url, controller )
+			.then( function( doc ) {
+				if ( popping !== controller ) {
+					return;
+				}
+
+				grids.forEach( function( grid ) {
+					if ( ! swap( grid, find( doc, grid ), pageOf( grid, url ) ) ) {
+						throw new Error();
+					}
+				} );
+			} )
+			.catch( function() {
+				// A reload keeps Forward. location.replace() would not do here: the URL usually ends
+				// in a hash, which makes it a same-document jump that fires popstate again.
+				if ( popping === controller ) {
+					location.reload();
+				}
+			} )
+			.finally( function() {
+				grids.forEach( function( grid ) {
+					release( grid, controller );
+				} );
+
+				if ( popping === controller ) {
+					popping = null;
+				}
+			} );
 	} );
 } )();
