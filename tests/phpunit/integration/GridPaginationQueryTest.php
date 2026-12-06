@@ -142,6 +142,17 @@ final class GridPaginationQueryTest extends MaiIntegrationTestCase {
 		$grid->do_grid_entries();
 	}
 
+	/** Renders a term grid's entries the way a page render does, which records the shown term IDs. */
+	private function render_term_entries( Mai_Grid $grid ): void {
+		$query = $grid->get_query();
+
+		$this->assertInstanceOf( WP_Term_Query::class, $query );
+
+		( new ReflectionProperty( Mai_Grid::class, 'query' ) )->setValue( $grid, $query );
+
+		$grid->do_grid_entries();
+	}
+
 	/**
 	 * Replaces every fixture ID in the ID-holding query vars with its place in the fixture, so a
 	 * snapshot holds across runs where the database hands out different IDs.
@@ -518,6 +529,70 @@ final class GridPaginationQueryTest extends MaiIntegrationTestCase {
 		$this->assertSame( 0, $fired );
 	}
 
+	// ---- The key ----
+
+	public function test_key_ignores_grid_args_filter_drift(): void {
+		$args     = $this->grid_args( [ 'pagination' => 'prev-next' ] );
+		$expected = mai_get_grid_key( $args );
+		$call     = 0;
+
+		// Adds a value that changes on every call, as a per-viewer or per-request filter would.
+		add_filter(
+			'mai_grid_args',
+			static function ( $grid_args ) use ( &$call ) {
+				$grid_args['mai_test_drift'] = ++$call;
+
+				return $grid_args;
+			}
+		);
+
+		[ $first ]  = $this->run_grid( $args );
+		[ $second ] = $this->run_grid( $args );
+
+		$this->assertSame( 2, $call, 'the filter ran once for each grid' );
+		$this->assertSame( 1, $this->grid_arg( $first, 'mai_test_drift' ), 'the filter reached the first grid\'s args' );
+		$this->assertSame( 2, $this->grid_arg( $second, 'mai_test_drift' ), 'and the second grid\'s, with another value' );
+		$this->assertSame( $expected, $first->get_key(), 'the key is hashed from the args as passed' );
+		$this->assertSame( $first->get_key(), $second->get_key(), 'the same key for both grids' );
+		$this->assertSame( $first->get_key(), $this->grid_arg( $first, 'pagination_key' ) );
+		$this->assertSame( $second->get_key(), $this->grid_arg( $second, 'pagination_key' ) );
+	}
+
+	// ---- The page size the filters see ----
+
+	public function test_query_args_filters_see_the_grid_page_size(): void {
+		$seen = [];
+
+		add_filter(
+			'mai_post_grid_query_args',
+			static function ( $query_args ) use ( &$seen ) {
+				$seen['post'] = $query_args['posts_per_page'] ?? null;
+
+				return $query_args;
+			}
+		);
+		add_filter(
+			'mai_term_grid_query_args',
+			static function ( $query_args ) use ( &$seen ) {
+				$seen['term'] = $query_args['number'] ?? null;
+
+				return $query_args;
+			}
+		);
+
+		$this->twelve_tied_terms();
+
+		[ , $query ] = $this->run_page( $this->grid_args( [ 'pagination' => 'prev-next' ] ), 2 );
+
+		$this->assertSame( self::PER_PAGE, $seen['post'] ?? null, 'post grid: the grid\'s page size, not the extra row' );
+		$this->assertStringContainsString( 'LIMIT 3, 4', (string) $query->request, 'the extra row is still asked for after the filter' );
+
+		[ , $query ] = $this->run_page( $this->term_grid_args( 'mai_page_tag', [ 'pagination' => 'load-more' ] ), 2 );
+
+		$this->assertSame( self::PER_PAGE, $seen['term'] ?? null, 'term grid: the grid\'s page size, not the extra row' );
+		$this->assertStringEndsWith( 'LIMIT 3,4', $this->sql_tail( (string) $query->request ), 'the extra term is still asked for after the filter' );
+	}
+
 	// ---- Page N ----
 
 	public function test_page_2_offset(): void {
@@ -602,6 +677,23 @@ final class GridPaginationQueryTest extends MaiIntegrationTestCase {
 		$query = ( new Mai_Grid( $this->grid_args( [ 'excludes' => [ 'exclude_displayed' ] ] ) ) )->get_query();
 
 		$this->assertSame( array_slice( $this->post_ids, 3, 3 ), $this->ids( $query ), 'the first grid\'s unseen extra row still shows' );
+	}
+
+	public function test_term_extra_row_never_recorded(): void {
+		$terms = $this->twelve_tied_terms();
+
+		// Tied counts, so the tiebreaker orders them newest ID first.
+		rsort( $terms );
+
+		mai_reset_grid_keys();
+
+		$grid = new Mai_Grid( $this->term_grid_args( 'mai_page_tag', [ 'pagination' => 'prev-next' ] ) );
+
+		$this->render_term_entries( $grid );
+
+		$this->assertTrue( $grid->get_has_next(), 'more terms than one page' );
+		$this->assertSame( array_slice( $terms, 0, self::PER_PAGE ), array_map( 'intval', Mai_Grid::$existing_term_ids ), 'exactly the shown terms are recorded' );
+		$this->assertNotContains( $terms[ self::PER_PAGE ], array_map( 'intval', Mai_Grid::$existing_term_ids ), 'the extra term is not' );
 	}
 
 	public function test_page_past_max_runs_no_query(): void {

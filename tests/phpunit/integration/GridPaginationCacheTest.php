@@ -7,6 +7,7 @@ use Mai\Cache\Cache;
 use Mai_Grid;
 use Mai_Query_Cache;
 use Mai_Query_Cache_Queue;
+use ReflectionProperty;
 use WP_Query;
 
 /**
@@ -283,6 +284,24 @@ final class GridPaginationCacheTest extends MaiIntegrationTestCase {
 	}
 
 	/**
+	 * Renders a run's entries the way a page render does, which records the shown IDs, and
+	 * asserts only the page shown is recorded: not the post being viewed, not the padding row and
+	 * not the extra "has next" row.
+	 */
+	private function assert_records_only_shown( array $run, string $label ): void {
+		Mai_Grid::$existing_post_ids = [];
+
+		( new ReflectionProperty( Mai_Grid::class, 'query' ) )->setValue( $run['grid'], $run['query'] );
+
+		$run['grid']->do_grid_entries();
+
+		$this->assertSame( [ 'post' => array_slice( $this->post_ids, 1, self::PER_PAGE ) ], Mai_Grid::$existing_post_ids, "{$label}: only the shown posts are recorded" );
+		$this->assertNotContains( $this->post_ids[ self::PER_PAGE + 1 ], Mai_Grid::$existing_post_ids['post'], "{$label}: the extra row is not" );
+
+		Mai_Grid::$existing_post_ids = [];
+	}
+
+	/**
 	 * Adds a post to a category without rotating the version, like a write the cache does not
 	 * see, so an entry can only go stale by age. Copied from GridCacheAfterPageTest.
 	 */
@@ -371,6 +390,7 @@ final class GridPaginationCacheTest extends MaiIntegrationTestCase {
 			$this->assertCount( 1, $miss['writes'], "{$label}: one entry stored" );
 			$this->assertSame( 'ids', $miss['writes'][0]['by'] ?? null, "{$label}: stored by the kept path" );
 			$this->assert_page_1( $miss, $has_next, "{$label}, miss" );
+			$this->assert_records_only_shown( $miss, "{$label}, miss" );
 
 			$hit = $this->render( $args );
 
@@ -378,6 +398,7 @@ final class GridPaginationCacheTest extends MaiIntegrationTestCase {
 			$this->assertTrue( $hit['answered'], "{$label}: a hit" );
 			$this->assertSame( [], $hit['selects'], "{$label}: no grid statement" );
 			$this->assert_page_1( $hit, $has_next, "{$label}, hit" );
+			$this->assert_records_only_shown( $hit, "{$label}, hit" );
 		}
 	}
 
@@ -397,12 +418,14 @@ final class GridPaginationCacheTest extends MaiIntegrationTestCase {
 				$this->assertArrayNotHasKey( 'by', $miss['writes'][0], "{$label}: stored on the_posts, not by the kept path" );
 				$this->assertContains( $this->post_ids[0], array_map( 'intval', $miss['writes'][0]['ids'] ), "{$label}: the entry holds the unfiltered list" );
 				$this->assert_page_1( $miss, $has_next, "{$label}, miss" );
+				$this->assert_records_only_shown( $miss, "{$label}, miss" );
 
 				$hit = $this->render( $args, 1, $this->fallback_hooks( $path ) );
 
 				$this->assertTrue( $hit['answered'], "{$label}: a hit" );
 				$this->assertSame( [], $hit['selects'], "{$label}: no grid statement" );
 				$this->assert_page_1( $hit, $has_next, "{$label}, hit" );
+				$this->assert_records_only_shown( $hit, "{$label}, hit" );
 			}
 		}
 	}
