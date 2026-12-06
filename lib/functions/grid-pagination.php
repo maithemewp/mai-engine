@@ -171,6 +171,38 @@ function mai_has_legacy_load_more(): bool {
 	return class_exists( 'Mai\LoadMore\Ajax' );
 }
 
+add_action( 'init', 'mai_register_legacy_load_more_stubs' );
+/**
+ * Answers the old Mai Load More admin-ajax actions when that plugin is not active.
+ *
+ * Cached pages that still hold the old button then remove it cleanly.
+ *
+ * @since 2.43.0
+ *
+ * @return void
+ */
+function mai_register_legacy_load_more_stubs(): void {
+	if ( mai_has_legacy_load_more() ) {
+		return;
+	}
+
+	foreach ( [ 'mai_load_more_posts', 'mai_load_more_terms' ] as $action ) {
+		add_action( 'wp_ajax_' . $action, 'mai_legacy_load_more_stub' );
+		add_action( 'wp_ajax_nopriv_' . $action, 'mai_legacy_load_more_stub' );
+	}
+}
+
+/**
+ * Answers an old Mai Load More request with an error.
+ *
+ * @since 2.43.0
+ *
+ * @return never
+ */
+function mai_legacy_load_more_stub(): never {
+	wp_send_json_error();
+}
+
 /**
  * Gets the pagination type of a grid.
  *
