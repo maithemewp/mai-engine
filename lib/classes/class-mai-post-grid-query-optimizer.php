@@ -650,6 +650,11 @@ final class Mai_Post_Grid_Query_Optimizer {
 	/**
 	 * Whether the query is a covered shape and every part is as WordPress built it.
 	 *
+	 * A grid rendering page 2 or later carries the mai_grid_paged query var and is never covered,
+	 * so those pages run the normal statement.
+	 *
+	 * @since 2.43.0 Declines a grid rendering page 2 or later.
+	 *
 	 * @param array    $clauses The clauses after every clause filter.
 	 * @param WP_Query $query   The marked query.
 	 *
@@ -679,6 +684,7 @@ final class Mai_Post_Grid_Query_Optimizer {
 			&& $query->meta_query instanceof WP_Meta_Query
 			&& empty( $query->meta_query->queries )
 			&& ! empty( $vars['no_found_rows'] )
+			&& empty( $vars['mai_grid_paged'] )
 			&& is_string( $limits )
 			&& '' !== $limits
 			&& '' === $first['distinct']

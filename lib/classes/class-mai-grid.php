@@ -82,15 +82,111 @@ class Mai_Grid {
 	protected $deferred_excludes = [];
 
 	/**
+	 * The key hashed from the args passed to the constructor, before anything changed them.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @var string
+	 */
+	protected string $grid_key = '';
+
+	/**
+	 * The grid's key in its page arg, as claimed for this request. Empty for a grid without
+	 * pagination.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @var string
+	 */
+	protected string $key = '';
+
+	/**
+	 * The page this grid shows.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @var int
+	 */
+	protected int $page = 1;
+
+	/**
+	 * The pagination type: '', 'numeric', 'prev-next' or 'load-more'. Numeric on a grid that
+	 * cannot count becomes 'prev-next'.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @var string
+	 */
+	protected string $pagination = '';
+
+	/**
+	 * Whether there is a page after this one.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @var bool
+	 */
+	protected bool $has_next = false;
+
+	/**
+	 * The number of pages, when the grid counts. 0 when it does not.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @var int
+	 */
+	protected int $total_pages = 0;
+
+	/**
+	 * Whether this grid counts its rows, which only Numeric does.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @var bool
+	 */
+	protected bool $counting = false;
+
+	/**
+	 * The highest page this grid queries.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @var int
+	 */
+	protected int $max_page = 1;
+
+	/**
+	 * The grid's own offset, before the earlier pages are added to it.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @var int
+	 */
+	protected int $grid_offset = 0;
+
+	/**
+	 * Whether prepare_pagination() has run.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @var bool
+	 */
+	protected bool $prepared = false;
+
+	/**
 	 * Mai_Grid constructor.
 	 *
 	 * @since 0.1.0
+	 * @since 2.43.0 Hashes the grid key from the args as passed.
 	 *
 	 * @param array $args Loop args.
 	 *
 	 * @return void
 	 */
 	public function __construct( $args ) {
+		// Before anything changes the args, so a mai_grid_args filter that adds per-viewer or
+		// per-request values cannot change the key between page 1 and page 2.
+		$this->grid_key   = mai_get_grid_key( (array) $args );
 		$args['context']  = 'block'; // Required for Mai_Entry.
 		$this->type       = isset( $args['type'] ) ? $args['type'] : 'post';
 		$this->args       = wp_parse_args( $this->get_sanitized_args( $args ), $this->get_defaults() );
@@ -237,6 +333,16 @@ class Mai_Grid {
 	public function get_query() {
 		$query = false;
 
+		$this->prepare_pagination();
+
+		// Past the ceiling. Treated as past the end without running the query, so a huge page
+		// number never becomes a huge OFFSET.
+		if ( $this->page > $this->max_page ) {
+			$this->set_pagination_args();
+
+			return false;
+		}
+
 		switch ( $this->args['type'] ) {
 			case 'post':
 				$this->query_args = $this->get_post_query_args();
@@ -254,6 +360,16 @@ class Mai_Grid {
 						return;
 					}
 
+					// Moves the final args to this grid's page. After every mai_post_grid_query_args
+					// filter, so the filters see the grid's own page size, and before the deferral
+					// decision, so it sees the offset and the extra row. 0 for a grid without
+					// pagination, which this leaves untouched.
+					$per_page = $this->paginate_query_args( 'posts_per_page' );
+
+					if ( $per_page && $this->counting ) {
+						$this->query_args['no_found_rows'] = false;
+					}
+
 					// Decide here, not in get_post_query_args(), because every
 					// mai_post_grid_query_args filter has now run and the args are final.
 					$effective = $this->effective_excludes( $this->query_args );
@@ -261,12 +377,20 @@ class Mai_Grid {
 					$asked     = $this->query_args;
 					$keep      = null;
 
-					// Ties in the sort are settled for every grid that does not count rows, in the
-					// way add_grid_orderby_tiebreaker() describes. Mai Load More counts them, so it
-					// is left out. Its next pages run from the saved args, which never carry the
-					// marker, so the first page would settle ties and the pages after it would not.
-					if ( ! empty( $asked['no_found_rows'] ) ) {
+					// Ties in the sort are settled, in the way add_grid_orderby_tiebreaker()
+					// describes, for every grid that pages and every grid that does not count rows.
+					// A grid that counts rows without paging through Mai_Grid is left out: Mai Load
+					// More's next pages run from the saved args, which never carry the marker, so
+					// the first page would settle ties and the pages after it would not. A grid
+					// still served by an active Mai Load More has no pagination type, so it stays
+					// left out.
+					if ( '' !== $this->pagination || ! empty( $asked['no_found_rows'] ) ) {
 						$this->query_args['mai_grid_tiebreak'] = true;
+					}
+
+					// Page 2 and later run the normal statement, never the optimizer's swap.
+					if ( $this->page > 1 ) {
+						$this->query_args['mai_grid_paged'] = true;
 					}
 
 					if ( $defer ) {
@@ -318,7 +442,7 @@ class Mai_Grid {
 					// The marker has done its work. Take it off the query and the args for every
 					// grid, so nothing that reads them later, such as a plugin that serializes the
 					// query's args and runs them again, finds it there.
-					unset( $query->query_vars['mai_grid_tiebreak'], $query->query['mai_grid_tiebreak'] );
+					unset( $query->query_vars['mai_grid_tiebreak'], $query->query['mai_grid_tiebreak'], $query->query_vars['mai_grid_paged'], $query->query['mai_grid_paged'] );
 
 					$this->query_args = $asked;
 
@@ -413,6 +537,12 @@ class Mai_Grid {
 						}
 					}
 
+					// Drop the extra row and learn whether there is a next page, before the
+					// thumbnails are primed and before do_grid_entries() records the shown IDs.
+					if ( $per_page ) {
+						$this->finish_post_page( $query, $per_page );
+					}
+
 					// Cache featured images. After the filter, so only the posts that will be
 					// shown prime their thumbnails. Meta and terms are already primed, above
 					// for a grid that defers, and while the query ran for any other.
@@ -440,7 +570,51 @@ class Mai_Grid {
 						return;
 					}
 
-					$query = new WP_Term_Query( $this->query_args );
+					// Moves the final args to this grid's page, as for post grids. 0 for a grid
+					// without pagination, which this leaves untouched.
+					$per_page = $this->paginate_query_args( 'number' );
+
+					if ( $per_page && $this->counting ) {
+						$total = $this->count_terms( $this->query_args );
+
+						if ( null === $total ) {
+							// Could not count, so show Previous / Next from the extra row instead.
+							$this->counting             = false;
+							$this->pagination           = 'prev-next';
+							$this->query_args['number'] = $per_page + 1;
+						} else {
+							$this->set_total( $total, $per_page );
+						}
+					}
+
+					// Paging over tied sort values needs a fixed order. Added right before the
+					// query and removed right after, and the callback only touches a query
+					// carrying the marker, so no other term query gets it.
+					$tiebreak = '' !== $this->pagination;
+
+					if ( $tiebreak ) {
+						$this->query_args['mai_grid_tiebreak'] = true;
+
+						add_filter( 'terms_clauses', [ __CLASS__, 'add_term_orderby_tiebreaker' ], PHP_INT_MIN, 3 );
+					}
+
+					try {
+						$query = new WP_Term_Query( $this->query_args );
+					} finally {
+						if ( $tiebreak ) {
+							remove_filter( 'terms_clauses', [ __CLASS__, 'add_term_orderby_tiebreaker' ], PHP_INT_MIN );
+						}
+					}
+
+					if ( $tiebreak ) {
+						unset( $this->query_args['mai_grid_tiebreak'], $query->query_vars['mai_grid_tiebreak'] );
+					}
+
+					// Drop the extra term before the images are primed and before
+					// do_grid_entries() records the shown IDs.
+					if ( $per_page ) {
+						$this->finish_term_page( $query, $per_page );
+					}
 
 					// Cache featured images, mirroring the post branch above. WP_Term_Query primes
 					// term meta, so reading the image ID is cheap, but the attachments those IDs
@@ -467,7 +641,311 @@ class Mai_Grid {
 				break;
 		}
 
+		$this->set_pagination_args();
+
 		return $query;
+	}
+
+	/**
+	 * Works out how this grid pages, once per instance, before its query runs: claims the key,
+	 * resolves the type, reads the page and the ceiling, and asks whether a Numeric grid may
+	 * count.
+	 *
+	 * A grid without pagination stops at the type. It claims no key, reads nothing from the URL
+	 * and fires no filter.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @return void
+	 */
+	protected function prepare_pagination(): void {
+		if ( $this->prepared ) {
+			return;
+		}
+
+		$this->prepared = true;
+
+		$type = mai_get_grid_pagination_type( (array) $this->args );
+
+		if ( '' === $type ) {
+			return;
+		}
+
+		$this->key        = mai_claim_grid_key( $this->grid_key );
+		$this->pagination = $type;
+		$this->max_page   = mai_get_grid_max_page( (array) $this->args );
+
+		// The block preview and the editor always show page 1, and never read the URL.
+		if ( empty( $this->args['preview'] ) && ! mai_is_editor() ) {
+			$this->page = mai_get_requested_grid_page( $this->key );
+		}
+
+		if ( 'numeric' !== $type ) {
+			return;
+		}
+
+		if ( 'term' === $this->type ) {
+			/**
+			 * Filters whether a term grid with Numeric pagination may count its terms. Return
+			 * false for a list that is slow to count, and the grid shows Previous / Next.
+			 *
+			 * @since 2.43.0
+			 *
+			 * @param bool  $can  Whether the grid may count. Default true.
+			 * @param array $args The grid args.
+			 */
+			$this->counting = (bool) apply_filters( 'mai_term_grid_should_count', true, $this->args );
+		} else {
+			/**
+			 * Filters whether a post grid with Numeric pagination may count its posts. Return
+			 * false for a list that is slow to count, and the grid shows Previous / Next.
+			 *
+			 * @since 2.43.0
+			 *
+			 * @param bool  $can  Whether the grid may count. Default true.
+			 * @param array $args The grid args.
+			 */
+			$this->counting = (bool) apply_filters( 'mai_post_grid_should_count', true, $this->args );
+		}
+
+		if ( ! $this->counting ) {
+			$this->pagination = 'prev-next';
+		}
+	}
+
+	/**
+	 * Moves the final query args to this grid's page.
+	 *
+	 * The offset becomes the grid's own offset plus the earlier pages. A grid that does not count
+	 * asks for one extra row, whose presence means there is a next page. A counting grid asks
+	 * for its page size as it is, and the caller turns counting on.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @param string $size The arg that holds the page size: posts_per_page or number.
+	 *
+	 * @return int The page size, or 0 when the grid does not page.
+	 */
+	protected function paginate_query_args( string $size ): int {
+		if ( '' === $this->pagination ) {
+			return 0;
+		}
+
+		$per_page = is_numeric( $this->query_args[ $size ] ?? null ) ? (int) $this->query_args[ $size ] : 0;
+
+		// A filter turned the grid into show all. There is nothing to page, so show it all, as
+		// page 1 with no next page.
+		if ( $per_page < 1 ) {
+			$this->page = 1;
+
+			return 0;
+		}
+
+		// The final args, so an offset a filter set counts as the grid's own.
+		$this->grid_offset = max( 0, (int) ( $this->query_args['offset'] ?? 0 ) );
+
+		if ( $this->page > 1 ) {
+			$this->query_args['offset'] = $this->grid_offset + ( $this->page - 1 ) * $per_page;
+		}
+
+		if ( ! $this->counting ) {
+			$this->query_args[ $size ] = $per_page + 1;
+		}
+
+		return $per_page;
+	}
+
+	/**
+	 * Records the counted total as pages, and whether there is a next page.
+	 *
+	 * The grid's own offset comes off the total first, so it never adds a phantom last page. The
+	 * ceiling caps the pages, so no link points above it.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @param int $total    The number of rows the query matches, ignoring the offset.
+	 * @param int $per_page The page size.
+	 *
+	 * @return void
+	 */
+	protected function set_total( int $total, int $per_page ): void {
+		$pages = (int) ceil( max( 0, $total - $this->grid_offset ) / $per_page );
+
+		$this->total_pages = min( $pages, $this->max_page );
+		$this->has_next    = $this->page < $this->total_pages;
+	}
+
+	/**
+	 * Finishes a page of a post grid: reads the count, or drops the extra row and puts the query
+	 * back as if it had asked for the page size.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @param WP_Query $query    The query.
+	 * @param int      $per_page The page size.
+	 *
+	 * @return void
+	 */
+	protected function finish_post_page( WP_Query $query, int $per_page ): void {
+		if ( $this->counting ) {
+			$this->set_total( (int) $query->found_posts, $per_page );
+
+			return;
+		}
+
+		$this->has_next = count( $query->posts ) > $per_page && $this->page < $this->max_page;
+
+		if ( count( $query->posts ) > $per_page ) {
+			$query->posts = array_slice( $query->posts, 0, $per_page );
+		}
+
+		$query->post_count = count( $query->posts );
+
+		// Anything that serializes these and runs them again, or reads the page size, gets the
+		// grid's own page size.
+		$query->query_vars['posts_per_page'] = $per_page;
+		$query->query['posts_per_page']      = $per_page;
+		$this->query_args['posts_per_page']  = $per_page;
+
+		$query->rewind_posts();
+
+		if ( ! $query->post_count ) {
+			$query->post = null;
+		}
+	}
+
+	/**
+	 * Finishes a page of a term grid: drops the extra term and puts the query back as if it had
+	 * asked for the page size. A counting term grid has its total already.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @param WP_Term_Query $query    The query.
+	 * @param int           $per_page The page size.
+	 *
+	 * @return void
+	 */
+	protected function finish_term_page( WP_Term_Query $query, int $per_page ): void {
+		if ( $this->counting ) {
+			return;
+		}
+
+		$terms = is_array( $query->terms ) ? $query->terms : [];
+
+		$this->has_next = count( $terms ) > $per_page && $this->page < $this->max_page;
+
+		if ( count( $terms ) > $per_page ) {
+			$query->terms = array_slice( $terms, 0, $per_page );
+		}
+
+		$query->query_vars['number'] = $per_page;
+		$this->query_args['number']  = $per_page;
+	}
+
+	/**
+	 * Counts the terms a term grid lists across all its pages.
+	 *
+	 * Uses wp_count_terms() with the final args less number and offset. A hierarchical taxonomy
+	 * with hide_empty is the exception: there the real query keeps an empty parent with a
+	 * non-empty child, which core's count drops, so the IDs are counted instead.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @param array $args The final term query args.
+	 *
+	 * @return int|null The count, or null when it could not count.
+	 */
+	protected function count_terms( array $args ): ?int {
+		unset( $args['number'], $args['offset'], $args['mai_grid_tiebreak'] );
+
+		$hierarchical = false;
+
+		foreach ( (array) ( $args['taxonomy'] ?? [] ) as $taxonomy ) {
+			if ( is_taxonomy_hierarchical( $taxonomy ) ) {
+				$hierarchical = true;
+				break;
+			}
+		}
+
+		if ( $hierarchical && ! empty( $args['hide_empty'] ) && ( $args['hierarchical'] ?? true ) ) {
+			$ids = get_terms( array_merge( $args, [ 'fields' => 'ids', 'number' => 0 ] ) );
+
+			return is_array( $ids ) ? count( $ids ) : null;
+		}
+
+		$count = wp_count_terms( $args );
+
+		return is_wp_error( $count ) ? null : (int) $count;
+	}
+
+	/**
+	 * Adds this grid's pagination to its args, so the markup reads it from there.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @return void
+	 */
+	protected function set_pagination_args(): void {
+		$this->args['pagination_key']      = $this->key;
+		$this->args['pagination_page']     = $this->page;
+		$this->args['pagination_type']     = $this->pagination;
+		$this->args['pagination_has_next'] = $this->has_next;
+		$this->args['pagination_total']    = $this->total_pages;
+	}
+
+	/**
+	 * Gets the grid's key in its page arg. Empty for a grid without pagination.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @return string
+	 */
+	public function get_key(): string {
+		return $this->key;
+	}
+
+	/**
+	 * Gets the page this grid shows.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @return int
+	 */
+	public function get_page(): int {
+		return $this->page;
+	}
+
+	/**
+	 * Gets the pagination type: '', 'numeric', 'prev-next' or 'load-more'.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @return string
+	 */
+	public function get_pagination(): string {
+		return $this->pagination;
+	}
+
+	/**
+	 * Gets whether there is a page after this one.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @return bool
+	 */
+	public function get_has_next(): bool {
+		return $this->has_next;
+	}
+
+	/**
+	 * Gets the number of pages, when the grid counts. 0 when it does not.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @return int
+	 */
+	public function get_total_pages(): int {
+		return $this->total_pages;
 	}
 
 	/**
@@ -1089,9 +1567,10 @@ class Mai_Grid {
 	 * Appends a post ID tiebreaker to a grid's ORDER BY. A date or author sort breaks ties by ID in
 	 * its own direction. Any other sort shows tied posts newest first.
 	 *
-	 * Every post grid that does not count rows gets this, deferring its excludes or not. Mai Load
-	 * More counts rows, so its grids do not. get_query() asks for it with the mai_grid_tiebreak
-	 * query var, and removes the var again once the query has run.
+	 * Every post grid that pages, and every post grid that does not count rows, gets this,
+	 * deferring its excludes or not. A grid that counts rows without paging, as Mai Load More's
+	 * grids do, does not. get_query() asks for it with the mai_grid_tiebreak query var, and
+	 * removes the var again once the query has run.
 	 *
 	 * Public only because mai_add_grid_orderby_tiebreaker() calls it. That function is registered
 	 * once on posts_orderby, in mai_register_query_cache(), and it stays registered. It only
@@ -1136,6 +1615,7 @@ class Mai_Grid {
 	 *               first.
 	 * @since 2.41.0 Returns an ORDER BY that is not a string, or a query that is not a WP_Query,
 	 *               unchanged.
+	 * @since 2.43.0 Applied to every grid that pages, counting or not.
 	 *
 	 * @param mixed $orderby The ORDER BY clause. Anything that is not a string comes back as it is.
 	 * @param mixed $query   The query. Anything that is not a WP_Query leaves the clause as it is.
@@ -1183,6 +1663,45 @@ class Mai_Grid {
 		}
 
 		return "{$orderby}, {$wpdb->posts}.post_date DESC, {$wpdb->posts}.ID DESC";
+	}
+
+	/**
+	 * Appends a term ID tiebreaker to a paging term grid's ORDER BY, in the sort's direction.
+	 *
+	 * Sorting terms by count or name can tie, and offset pages over ties can repeat or skip
+	 * terms. Core builds the clause as "$orderby $order" (WP_Term_Query::get_terms()), so the
+	 * direction goes on the sort column here and core puts it on the term ID, which gives
+	 * `ORDER BY tt.count DESC, t.term_id DESC`. Appending a direction to the term ID instead
+	 * would give `DESC DESC`. The order clause is left alone.
+	 *
+	 * Mai_Grid adds this right before its query and removes it right after, at the earliest
+	 * priority, so a later terms_clauses callback that replaces the ORDER BY, as mai-reactions
+	 * does, wins. It only touches a query carrying the mai_grid_tiebreak arg. An empty ORDER BY,
+	 * or one that already names the term ID, is left as it is.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @param mixed $clauses    The term query's SQL pieces.
+	 * @param mixed $taxonomies The queried taxonomies.
+	 * @param mixed $args       The term query's args.
+	 *
+	 * @return mixed
+	 */
+	public static function add_term_orderby_tiebreaker( mixed $clauses, mixed $taxonomies = [], mixed $args = [] ): mixed {
+		if ( ! is_array( $clauses ) || ! is_array( $args ) || empty( $args['mai_grid_tiebreak'] ) ) {
+			return $clauses;
+		}
+
+		$orderby = (string) ( $clauses['orderby'] ?? '' );
+		$order   = trim( (string) ( $clauses['order'] ?? '' ) );
+
+		if ( '' === trim( $orderby ) || str_contains( $orderby, 'term_id' ) || str_contains( $order, 'term_id' ) ) {
+			return $clauses;
+		}
+
+		$clauses['orderby'] = '' === $order ? "{$orderby}, t.term_id" : "{$orderby} {$order}, t.term_id";
+
+		return $clauses;
 	}
 
 	/**

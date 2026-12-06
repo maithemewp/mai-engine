@@ -11,12 +11,12 @@ use WP_Query;
 /**
  * Which grids get the ID tiebreaker, and what it does to the order.
  *
- * Every post grid that does not count rows gets an ID tiebreaker on its ORDER BY, whether or
- * not it defers its excludes. A date or author sort breaks ties by ID in its own direction. Any
- * other sort breaks ties newest first, by post date and then ID. A grid that counts rows, which
- * is what Mai Load More turns on, is left out, because its second page is built from the grid's
- * saved args and would be ordered without it. The marker that asks for the tiebreaker lives on
- * the query only while it runs.
+ * Every post grid that pages, and every post grid that does not count rows, gets an ID
+ * tiebreaker on its ORDER BY, whether or not it defers its excludes. A date or author sort breaks
+ * ties by ID in its own direction. Any other sort breaks ties newest first, by post date and then
+ * ID. A grid that counts rows without paging, which is what Mai Load More turns on, is left out,
+ * because its second page is built from the grid's saved args and would be ordered without it.
+ * The marker that asks for the tiebreaker lives on the query only while it runs.
  */
 final class GridTiebreakerTest extends MaiIntegrationTestCase {
 
