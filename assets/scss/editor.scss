@@ -14,6 +14,7 @@
 @use "base/table" as *;
 @use "base/typography" as *;
 @use "components/blocks/_index-editor" as *;
+@use "components/content/archive-pagination" as *;
 @use "components/entry/_index" as *;
 @use "layout/masonry" as *;
 @use "utilities/_index" as *;
@@ -412,6 +413,20 @@ input[type="submit"],
 
 		@extend %button-large;
 		@extend %button-editor;
+	}
+}
+
+// Grid pagination links carry the button classes on the link itself, as on the front end.
+.archive-pagination {
+
+	.button-secondary {
+
+		@extend %button-secondary;
+	}
+
+	.button-small {
+
+		@extend %button-small;
 	}
 }
 
