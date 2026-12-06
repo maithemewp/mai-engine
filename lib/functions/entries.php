@@ -17,6 +17,7 @@ defined( 'ABSPATH' ) || die;
  *
  * @since 0.1.0
  * @since 2.43.0 Adds the attributes of a paginated grid, and starts its entry index after earlier pages.
+ *               Adds the Load More attributes of a Load More archive.
  *
  * @param array $args       Entries open args.
  * @param array $query_args Query args.
@@ -143,6 +144,17 @@ function mai_do_entries_open( $args, $query = null ) {
 		$atts = mai_get_grid_entries_atts( $atts, $args );
 	}
 
+	// Archive Load More. The script finds the archive by its fixed key and appends from the next page.
+	if ( 'archive' === $args['context'] && mai_is_archive_load_more() ) {
+		$next                  = mai_get_archive_next_url();
+		$atts['data-mai-grid'] = 'archive';
+		$atts['data-page']     = (string) max( 1, (int) get_query_var( 'paged' ) );
+
+		if ( '' !== $next ) {
+			$atts['data-next'] = esc_url_raw( $next );
+		}
+	}
+
 	genesis_markup(
 		[
 			'open'    => '<div %s>',
@@ -209,7 +221,7 @@ function mai_do_entries_open( $args, $query = null ) {
  * Render the entries closing markup.
  *
  * @since 0.1.0
- * @since 2.43.0 Adds the page links or Load More link of a paginated grid.
+ * @since 2.43.0 Adds the page links or Load More link of a paginated grid, and the Load More link of a Load More archive.
  *
  * @param array                       $args  Entries close args.
  * @param WP_Query|WP_Term_Query|null $query Query args.
@@ -239,6 +251,16 @@ function mai_do_entries_close( $args, $query = null ) {
 		}
 
 		echo $pagination;
+	}
+
+	// Archive Load More, after .entries-wrap. Followable, since paged archives are real archive pages.
+	if ( 'archive' === $args['context'] && mai_is_archive_load_more() ) {
+		$next = mai_get_archive_next_url();
+
+		if ( '' !== $next ) {
+			mai_enqueue_load_more_assets();
+			echo mai_get_load_more_html( $next, isset( $args['id'] ) && $args['id'] ? sanitize_key( $args['id'] ) : '', false );
+		}
 	}
 
 	genesis_markup(

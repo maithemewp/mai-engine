@@ -17,14 +17,120 @@ add_filter( 'genesis_pre_get_option_posts_nav', 'mai_genesis_posts_nav' );
  * Uses mai-engine config/setting for posts_nav.
  *
  * @since 2.9.1
+ * @since 2.43.0 Gives Genesis prev-next on a Load More archive, and numeric when Load More cannot run.
  *
  * @param string $value The existing option value.
  *
  * @return string
  */
 function mai_genesis_posts_nav( $value ) {
-	$args = mai_get_template_args();
-	return mai_isset( $args, 'posts_nav', 'numeric' );
+	// The archive nav is removed on a Load More archive. Genesis gets a type it knows, in case it reads it.
+	if ( mai_is_archive_load_more() ) {
+		return 'prev-next';
+	}
+
+	return mai_get_archive_posts_nav();
+}
+
+/**
+ * Checks whether the archive uses Load More.
+ *
+ * Not with FacetWP, which drives its own pagination, and not while Mai Load More is active.
+ * Otherwise when the archive's Entry Pagination Type is Load More, or when the
+ * mai_load_more_archive_should_run filter returns true.
+ *
+ * @since 2.43.0
+ *
+ * @param array|null $args The template args. Null reads mai_get_template_args().
+ *
+ * @return bool
+ */
+function mai_is_archive_load_more( ?array $args = null ): bool {
+	if ( class_exists( 'facetwp' ) || mai_has_legacy_load_more() ) {
+		return false;
+	}
+
+	$args = null === $args ? mai_get_template_args() : $args;
+
+	if ( 'archive' !== ( $args['context'] ?? '' ) ) {
+		return false;
+	}
+
+	if ( 'load-more' === ( $args['posts_nav'] ?? '' ) ) {
+		return true;
+	}
+
+	/**
+	 * Filters whether an archive uses Load More, whatever its Entry Pagination Type says.
+	 * The filter Mai Load More used, with the same second argument.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @param bool  $run  Whether the archive uses Load More.
+	 * @param array $args The archive's template args, in $args['params']['args'].
+	 */
+	return (bool) apply_filters( 'mai_load_more_archive_should_run', false, [ 'params' => [ 'args' => $args ] ] );
+}
+
+/**
+ * Gets the archive's pagination type.
+ *
+ * Load More becomes numeric where the archive cannot use it, so the fallback gets the
+ * styled numeric pagination.
+ *
+ * @since 2.43.0
+ *
+ * @param array|null $args The template args. Null reads mai_get_template_args().
+ *
+ * @return string
+ */
+function mai_get_archive_posts_nav( ?array $args = null ): string {
+	$args = null === $args ? mai_get_template_args() : $args;
+	$type = (string) mai_isset( $args, 'posts_nav', 'numeric' );
+
+	if ( 'load-more' === $type && ! mai_is_archive_load_more( $args ) ) {
+		return 'numeric';
+	}
+
+	return $type;
+}
+
+/**
+ * Gets the URL of the archive's next page.
+ *
+ * @since 2.43.0
+ *
+ * @return string Empty on the last page, and on an archive with one page.
+ */
+function mai_get_archive_next_url(): string {
+	global $wp_query;
+
+	$max = (int) ( $wp_query->max_num_pages ?? 0 );
+
+	if ( max( 1, (int) get_query_var( 'paged' ) ) >= $max ) {
+		return '';
+	}
+
+	return (string) get_next_posts_page_link( $max );
+}
+
+add_action( 'genesis_before_loop', 'mai_archive_load_more_remove_nav' );
+/**
+ * Removes the archive pagination on a Load More archive.
+ *
+ * Both are needed: mai_posts_nav() removes genesis_posts_nav() only when it runs.
+ *
+ * @since 2.43.0
+ *
+ * @return void
+ */
+function mai_archive_load_more_remove_nav(): void {
+	if ( ! mai_is_archive_load_more() ) {
+		return;
+	}
+
+	remove_action( 'genesis_after_endwhile', 'mai_posts_nav', 9 );
+	remove_action( 'genesis_after_endwhile', 'genesis_posts_nav' );
 }
 
 // Remove alignment classes.
@@ -37,6 +143,7 @@ add_filter( 'genesis_markup_archive-pagination_content', 'mai_archive_pagination
  *
  * @since 0.2.0
  * @since 2.42.0 Close the wrap when open and close arrive in one call.
+ * @since 2.43.0 Type from mai_get_archive_posts_nav().
  *
  * @param string $content The existing content.
  * @param array  $args    The genesis_markup() element args.
@@ -45,10 +152,9 @@ add_filter( 'genesis_markup_archive-pagination_content', 'mai_archive_pagination
  */
 function mai_archive_pagination_wrap( $content, $args ) {
 	if ( isset( $args['open'] ) && $args['open'] ) {
-		$template_args = mai_get_template_args();
-		$type          = esc_html( mai_isset( $template_args, 'posts_nav', 'numeric' ) );
-		$classes       = sprintf( 'wrap archive-pagination-wrap archive-pagination-%s-wrap', $type );
-		$content       = sprintf( '<div class="%s">', $classes ) . $content;
+		$type    = esc_html( mai_get_archive_posts_nav() );
+		$classes = sprintf( 'wrap archive-pagination-wrap archive-pagination-%s-wrap', $type );
+		$content = sprintf( '<div class="%s">', $classes ) . $content;
 	}
 
 	if ( isset( $args['close'] ) && $args['close'] ) {
@@ -63,12 +169,12 @@ add_filter( 'genesis_attr_archive-pagination', 'mai_archive_pagination_type' );
  * Adds archive pagination type class.
  *
  * @since 2.9.1
+ * @since 2.43.0 Type from mai_get_archive_posts_nav().
  *
  * @return array
  */
 function mai_archive_pagination_type( $attributes ) {
-	$args                 = mai_get_template_args();
-	$type                 = esc_html( mai_isset( $args, 'posts_nav', 'numeric' ) );
+	$type                 = esc_html( mai_get_archive_posts_nav() );
 	$attributes['class'] .= sprintf( ' archive-pagination-%s', $type );
 
 	return $attributes;
@@ -81,6 +187,7 @@ add_action( 'genesis_after_endwhile', 'mai_posts_nav', 9 );
  * it uses open/close, so the whole nav is buffered and walked instead.
  *
  * @since 1.0.0
+ * @since 2.43.0 Type from mai_get_archive_posts_nav().
  *
  * @return void
  */
@@ -95,8 +202,7 @@ function mai_posts_nav() {
 		return;
 	}
 
-	$args       = mai_get_template_args();
-	$type       = esc_html( mai_isset( $args, 'posts_nav', 'numeric' ) );
+	$type       = esc_html( mai_get_archive_posts_nav() );
 	$pagination = str_replace( ' alignleft', '', $pagination );
 	$pagination = str_replace( ' alignright', '', $pagination );
 	echo mai_get_posts_nav_with_classes( $pagination, $type );

@@ -843,6 +843,7 @@ function mai_get_content_archive_settings( $name = 'post' ) {
 			'choices'     => [
 				'numeric'   => __( 'Numeric', 'mai-engine' ),
 				'prev-next' => __( 'Previous / Next', 'mai-engine' ),
+				'load-more' => __( 'Load More', 'mai-engine' ),
 			],
 		],
 		[

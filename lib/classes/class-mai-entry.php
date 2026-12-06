@@ -440,14 +440,15 @@ class Mai_Entry {
 	/**
 	 * Checks whether the entry carries its ID in a data-id attribute.
 	 *
-	 * Entries of a paginated grid do, so Load More can skip entries already in the grid.
+	 * Entries of a paginated grid and of a Load More archive do, so Load More can skip entries
+	 * already in the grid.
 	 *
 	 * @since 2.43.0
 	 *
 	 * @return bool
 	 */
 	protected function has_id_attribute(): bool {
-		return '' !== (string) ( $this->args['pagination_type'] ?? '' );
+		return '' !== (string) ( $this->args['pagination_type'] ?? '' ) || ( 'archive' === $this->context && mai_is_archive_load_more() );
 	}
 
 	/**
