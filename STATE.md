@@ -2,26 +2,27 @@
 Updated: 2026-12-06 by Claude
 
 ## Now
-- **Grid pagination and Load More are built on branch `grid-pagination`** (from `develop` `922c55baa`), all 9 plan tasks committed locally, not pushed. Spec `docs/specs/2026-12-06-grid-pagination.md`, plan `docs/plans/2026-12-06-grid-pagination.md`, build ledger and task reports in `.superpowers/sdd/2026-12-06-grid-pagination/`.
+- **Grid pagination and Load More are built on branch `grid-pagination`** (from `develop` `922c55baa`), all 9 plan tasks plus the final review fixes committed locally, not pushed. Spec `docs/specs/2026-12-06-grid-pagination.md`, plan `docs/plans/2026-12-06-grid-pagination.md`. Build ledger and task reports (git-ignored, local only) in `.superpowers/sdd/2026-12-06-grid-pagination/`.
+- Final review (`/pr-review-toolkit:review-pr`: code, tests, silent failures, comments) found nothing Critical or Important; its test, comment and script fixes are committed. Load More script: 1206 bytes gzipped.
 - Mai Post Grid and Mai Term Grid have a Pagination setting (None, Numeric, Previous / Next, Load More) with real page URLs (`?mai-grid-{8 hex}-page=N`, nofollow links, noindex on page 2 and later). Content archives get Load More in the Customizer "Entry Pagination Type". Load More runs from the engine; the old Mai Load More admin-ajax actions answer with an error when that plugin is gone.
 - `CHANGES.md` has a `2.43.0 (TBD)` section. The plugin version is unchanged.
 - **2.42.0-beta.2 is out (2026-11-24):** `develop` and `beta` on GitHub at `8fd30a48f`.
 
 ## Next
-1. Final code review of the branch (`/pr-review-toolkit:review-pr`), one commit per confirmed fix.
-2. Mike reviews the branch. Nothing is pushed until he has.
+1. Mike reviews the branch. Nothing is pushed until he has.
+2. Before release, check noindex on a local site with Rank Math active (Yoast is checked), and archive Load More on a post type archive Genesis renders itself (falls back to Numeric by design, not seen on a page yet).
 3. Merge into `develop` on his yes. The release that carries it is his call (expected 2.43.0).
 4. After the release: mai-reactions and mai-collections add their `should_count` callbacks; the Mai Load More sweep (delete the plugin, purge page caches and CDN, check child themes for `button.mai-load-more`, archive the repo).
 
 ## Blocked / waiting on
-- Mike's review of `grid-pagination`. Items for him are in the ledger `progress.md` under "FOR MIKE" and in the "Calls made without Mike" list in the spec:
-  - mai-performance-media needs a change: with a grid's Image Loading set to Eager it makes page 2 images eager and can give one `fetchpriority="high"`. Suggested fix in `task-5-report.md` ("Eager images"). Not made, that repo is out of scope.
-  - Test content left on local-site-a from Task 7: posts 467 to 476, pages 477 to 480.
+- Mike's review of `grid-pagination`, and the "Calls made without Mike" list in the spec.
+- mai-performance-media needs a change (not made, out of scope): with a grid's Image Loading set to Eager, a direct visit to grid page 2 still gets eager images and can get `fetchpriority="high"`. It restarts its count on every `.entries` open (`class-mai-entry-loading.php:68-74`, `:154-160`) and its marker overrides the engine's `loading="lazy"` (`class-loading-attributes.php:762-763`). Suggested: in `MaiEntryLoading::get_loading()` return `lazy` when the entry args carry `pagination_page` above 1. Load More appends are already covered by the script.
+- Test content left on local-site-a: posts 467 to 476, pages 477 to 480.
 - `develop` has local doc commits not on GitHub. Push only with Mike's yes.
 - Hindsight is off on purpose (`"disabled": true` in `~/.agents/hindsight/coding-agent.json`).
 
 ## Verify
-- `composer test-unit` (307, 11 skipped), `composer test-integration -- --order-by=random` (898).
+- `composer test-unit` (307, 11 skipped), `composer test-integration -- --order-by=random` (902).
 - A clean tree must rebuild byte for byte: `npx gulp build:css` and `npx gulp build:js`, then `git status` shows nothing.
 - Deployable check on the committed tree: `git worktree add --detach /tmp/tp-guard HEAD && php vendor/bin/deployable-guard check --root=/tmp/tp-guard; git worktree remove --force /tmp/tp-guard`.
 - Performance on news-site-a (about 85,000 posts, 12 per page, page cache bypassed with an uncached query arg), measured 2026-12-06, medians of 10:
