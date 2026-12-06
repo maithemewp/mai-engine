@@ -881,11 +881,18 @@ class Mai_Grid {
 	/**
 	 * Adds this grid's pagination to its args, so the markup reads it from there.
 	 *
+	 * A grid without pagination gets none of these keys, so its args, and any markup built from
+	 * them (Mai Load More serializes the args into its markup), stay exactly as they were.
+	 *
 	 * @since 2.43.0
 	 *
 	 * @return void
 	 */
 	protected function set_pagination_args(): void {
+		if ( '' === $this->pagination ) {
+			return;
+		}
+
 		$this->args['pagination_key']      = $this->key;
 		$this->args['pagination_page']     = $this->page;
 		$this->args['pagination_type']     = $this->pagination;
@@ -1362,10 +1369,10 @@ class Mai_Grid {
 		// key means counting is ON and must be treated the same as an explicit false.
 		//
 		// This guard also keeps a counting grid from deferring. get_query() gives counting grids
-		// no ID tiebreaker, because their later pages run from saved args that never carry it,
-		// so a padded LIMIT on one would break ties differently from run to run. Do not drop this
-		// guard on the strength of having made the total accurate under padding: the ordering
-		// half would still be broken.
+		// without pagination no ID tiebreaker, because their later pages run from saved args that
+		// never carry it, so a padded LIMIT on one would break ties differently from run to run.
+		// Do not drop this guard on the strength of having made the total accurate under padding:
+		// the ordering half would still be broken.
 		if ( empty( $query_args['no_found_rows'] ) ) {
 			$can = false;
 		}

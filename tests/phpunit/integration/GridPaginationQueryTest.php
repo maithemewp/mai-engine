@@ -239,11 +239,14 @@ final class GridPaginationQueryTest extends MaiIntegrationTestCase {
 		// A page arg for this grid in the URL, which a grid without pagination must ignore.
 		$this->request_page( $args, '2' );
 
-		[ , $query ] = $this->run_grid( $args );
+		[ $grid, $query ] = $this->run_grid( $args );
+
+		$grid_args = ( new ReflectionProperty( Mai_Grid::class, 'args' ) )->getValue( $grid );
 
 		return [
-			'vars' => $this->normalize( $query->query_vars ),
-			'tail' => $this->sql_tail( (string) $query->request ),
+			'vars'       => $this->normalize( $query->query_vars ),
+			'tail'       => $this->sql_tail( (string) $query->request ),
+			'pagination' => array_values( array_filter( array_keys( $grid_args ), static fn( $key ): bool => str_starts_with( (string) $key, 'pagination_' ) ) ),
 		];
 	}
 
@@ -474,6 +477,7 @@ final class GridPaginationQueryTest extends MaiIntegrationTestCase {
 
 			$this->assertSame( $this->sort_keys( $expected[ $name ]['vars'] ), $this->sort_keys( $actual['vars'] ), "{$name}: the final query vars" );
 			$this->assertSame( $expected[ $name ]['tail'], $actual['tail'], "{$name}: the ORDER BY and LIMIT" );
+			$this->assertSame( [], $actual['pagination'], "{$name}: no pagination keys in the grid args, which Mai Load More serializes into its markup" );
 		}
 	}
 
