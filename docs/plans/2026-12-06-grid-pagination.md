@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: idea (waiting on Mike's review)
+Status: agreed (Mike approved 2026-12-06)
 
 **Goal:** Mai Post Grid and Mai Term Grid render page N of themselves from a URL, with Numeric, Previous / Next and Load More pagination, and archives get Load More, so Mai Load More and its open admin-ajax endpoint can be removed everywhere.
 
