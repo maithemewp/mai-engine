@@ -250,7 +250,7 @@ Script behaviour (spec "Load More script" and "Script performance"; implement ex
 - No next page: remove the link's `<p>`, insert `<p class="{data-no-entries-class}">{data-no-entries}</p>` after `.entries-wrap`.
 - Failure (network error, non-OK status, container not found): `window.location.href = href`.
 - Focus the first appended entry (give it `tabindex="-1"` first); update one visually hidden `aria-live="polite"` element per grid with "N more entries loaded" (text from a `data-loaded` attribute added by `mai_get_load_more_html()`, default `%d more entries loaded`, filterable through `mai_load_more_args` key `loaded_text`).
-- CSS: loading state and spinner keyframes only. The keyframes must be named `mailoadmorespin`, because the default `button_text_loading` SVG carries `style="animation:mailoadmorespin 2s linear infinite;"` (mai-load-more `classes/class-load-more.php:94`). No styles for the resting link, which uses `.button`.
+- CSS: loading state and spinner only. The default `button_text_loading` SVG drops the inline `style="animation:mailoadmorespin …"` that Mai Load More used (`classes/class-load-more.php:94`); the stylesheet spins any SVG inside the loading link instead (keyframes `mai-load-more-spin`). So a site's own spinner from `mai_load_more_args` spins too, with no animation name to match. No styles for the resting link, which uses `.button`.
 
 - [ ] **Step 1: Write the script and SCSS.**
 - [ ] **Step 2: Build:** `npx gulp build:js` and `npx gulp build:css`. Expected: `assets/js/min/load-more.min.js` and `assets/css/load-more.min.css` exist; no other built file changes (`git status`).
