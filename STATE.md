@@ -9,10 +9,11 @@ Updated: 2026-12-06 by Claude
 - **2.42.0-beta.2 is out (2026-11-24):** `develop` and `beta` on GitHub at `8fd30a48f`.
 
 ## Next
-1. Mike reviews the branch. Nothing is pushed until he has.
-2. Before release, check noindex on a local site with Rank Math active (Yoast is checked), and archive Load More on a post type archive Genesis renders itself (falls back to Numeric by design, not seen on a page yet).
-3. Merge into `develop` on his yes. The release that carries it is his call (expected 2.43.0).
-4. After the release: mai-reactions and mai-collections add their `should_count` callbacks; the Mai Load More sweep (delete the plugin, purge page caches and CDN, check child themes for `button.mai-load-more`, archive the repo).
+1. Build `docs/plans/2026-12-06-grid-pagination-swap.md` (agreed): grid Numeric and Previous / Next swap pages in place, Tasks 10 to 12, on this branch, in a fresh session.
+2. Mike reviews the branch. Nothing is pushed until he has.
+3. Before release, check noindex on a local site with Rank Math active (Yoast is checked), and archive Load More on a post type archive Genesis renders itself (falls back to Numeric by design, not seen on a page yet).
+4. Merge into `develop` on his yes. The release that carries it is his call (expected 2.43.0).
+5. After the release: mai-reactions and mai-collections add their `should_count` callbacks; the Mai Load More sweep (delete the plugin, purge page caches and CDN, check child themes for `button.mai-load-more`, archive the repo).
 
 ## Blocked / waiting on
 - Mike's review of `grid-pagination`, and the "Calls made without Mike" list in the spec.

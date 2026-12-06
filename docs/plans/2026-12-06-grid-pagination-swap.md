@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: waiting on Mike's review (he chose option A plus the reload filter on 2026-12-06)
+Status: agreed (Mike chose option A plus the reload filter on 2026-12-06; reviewed and revised the same day)
 
 **Goal:** Numeric and Previous / Next links in Mai Post Grid and Mai Term Grid fetch the next page and swap only that grid in place, with the URL updated, instead of reloading the page. Archives are not touched.
 
@@ -36,7 +36,7 @@ Everything in the first plan's Global Constraints still holds. In particular:
 - `mai_get_load_more_args()`: new default key `page_loaded_text` => `Page %d loaded` (mai-engine text domain), documented in the filter docblock.
 - `mai_do_entries_close()` (entries.php): call `mai_enqueue_load_more_assets()` for a swapping grid that prints pagination, as it does for Load More.
 
-- [ ] **Step 1: Failing tests:** `test_swap_marker_for_numeric_and_prev_next` (both types get `data-mai-swap` and `data-page-loaded`); `test_no_swap_marker_for_load_more_unpaginated_or_preview`; `test_reload_filter_keeps_full_reloads` (filter true removes the marker, filter receives the args); `test_page_loaded_text_default_and_filter`.
+- [ ] **Step 1: Failing tests:** `test_swap_marker_for_numeric_and_prev_next` (both types get `data-mai-swap` and `data-page-loaded`); `test_no_swap_marker_for_load_more_unpaginated_or_preview`; `test_reload_filter_keeps_full_reloads` (filter true removes the marker, filter receives the args); `test_page_loaded_text_default_and_filter`; `test_script_enqueued_for_swapping_grid_only` (enqueued for a numeric or prev-next grid that prints links; not enqueued with the reload filter on, for numeric with one page where `mai_get_grid_pagination_html()` returns `''`, in preview, or for an archive with Numeric). Also assert archive `.entries` never gets `data-mai-swap`. If the enqueue call sits in `mai_do_entries_close()`, which the harness cannot run, move the decision into a pure helper (for example `mai_grid_needs_script( array $args, string $pagination_html ): bool`) and test that.
 - [ ] **Step 2: Run, confirm failure.** `composer test-integration -- --filter GridPaginationMarkupTest`.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run, confirm pass; full suites once** (`composer test-unit`, `composer test-integration -- --order-by=random`).
@@ -49,19 +49,36 @@ Everything in the first plan's Global Constraints still holds. In particular:
 - Modify: `assets/scss/load-more.scss` only if a loading state for pagination links is needed (keep it tiny)
 
 **Behaviour (spec "Swapping grid pages in place"; implement exactly):**
-- The delegated click listener also handles `a` inside the pagination of a `[data-mai-grid][data-mai-swap]` grid. Modified or non-primary clicks are left alone. Clicks during a fetch on that grid are ignored.
-- Share the Load More fetch path: same-origin check, `credentials: 'same-origin'`, 15 second abort, DOMParser, find `[data-mai-grid="{key}"]` in the fetched page.
-- Replace this grid's `.entries-wrap` children with the fetched ones (no duplicate skipping) and replace its pagination element with the fetched one. Copy `data-page`, `data-pages`, `data-next` (remove the attribute when the fetched grid lacks it).
-- Images in swapped entries: `loading="lazy"`, no `fetchpriority`.
-- `history.pushState( { maiGrid: key }, '', href )` after a successful swap. A `popstate` listener on `window`: when `event.state` has `maiGrid` (or the URL's page arg for a grid on the page differs from its `data-page`), fetch `location.href` and swap that grid without pushing; when the entry did not come from a swap and no grid differs, do nothing. Record the first page's state with `history.replaceState` on the first swap so Back to page 1 can swap too.
-- After a swap: scroll the grid's top into view only when it is above the viewport, focus the grid (`tabindex="-1"`, `preventScroll` so focus does not jump twice), announce `data-page-loaded` with the page number in the grid's live region (reuse the Load More live region helper).
-- Fall back to `window.location.href = href` (clear any loading state first) for: off-origin URL, fetch error or timeout, non-OK status, grid not found, or the fetched `data-page` not equal to the page in the link's URL.
+- **Which clicks.** The delegated click listener also handles `a` inside `[data-mai-grid][data-mai-swap] > .archive-pagination` (the `div.archive-pagination` direct child of `.entries`, built in `lib/structure/pagination.php` `mai_get_grid_pagination_html()`). Links inside entries are never handled. Modified or non-primary clicks are left alone. A link to the page the grid already shows (the `aria-current` link, or a page equal to `data-page`) gets `preventDefault()` and nothing else.
+- **Page from a URL.** The page a URL asks for is `Math.max( 1, parseInt( new URL( url, location.href ).searchParams.get( 'mai-grid-' + grid.getAttribute( 'data-mai-grid' ) + '-page' ), 10 ) || 1 )`, matching `mai_get_requested_grid_page()`. `data-mai-grid` already holds the claimed key with any `-2` suffix. No arg means page 1. One helper serves clicks and popstate.
+- **Busy state.** `aria-busy="true"` on the grid's `.entries` while a swap fetch runs, cleared in `finally`. It is the click guard: clicks on a busy grid get `preventDefault()` and are ignored. Popstate is not blocked by it (see below).
+- **Fetch.** Share the Load More fetch path: same-origin check, `credentials: 'same-origin'`, 15 second abort, DOMParser, find `[data-mai-grid="{key}"]` in the fetched page.
+- **Swap.** Replace this grid's `:scope > .entries-wrap` children with the fetched ones (no duplicate skipping). Replace `:scope > .archive-pagination` with the fetched grid's `:scope > .archive-pagination`; if the fetched grid has none, remove the old one; if the old one is missing, insert the new one after `.entries-wrap`. Never touch `:scope > .mai-load-more-live`. Copy `data-page`, `data-pages`, `data-next` (remove an attribute the fetched grid lacks).
+- **Images** in swapped entries: `loading="lazy"`, no `fetchpriority`.
+- **Click history.** After a successful click swap, `history.pushState( Object.assign( {}, history.state, { maiGrid: key } ), '', href )`. The state is only a marker; popstate never relies on it.
+- **Popstate.** A `popstate` listener on `window`: for every `[data-mai-grid][data-mai-swap]` grid, compare the page `location.href` asks for with the grid's `data-page`. If none differ, do nothing; this covers hash-only entries (anchor clicks, since page links end in `#grid-id`) and entries no swap made. Otherwise fetch `location.href` once and swap every grid that differs, without pushing. Load More grids and archives are never compared or swapped on popstate. No `replaceState` is needed for Back to page 1, because the compare finds the difference.
+- **Popstate during a fetch.** Popstate aborts any in-flight swap fetch for the grids it swaps, and a click fetch aborted this way never pushes.
+- **After a click swap:** scroll the grid's top into view only when it is above the viewport (`scrollIntoView` respects `scroll-margin-top`; account for a sticky header the way the theme's other in-page jumps do, or note what you chose), focus the grid (`tabindex="-1"`, `preventScroll: true`), and announce `data-page-loaded` with the page number in the grid's live region (reuse the Load More live region helper). After a popstate swap: no scroll (the browser restores scroll), no focus move, same announcement.
+- **Fallbacks.** On a click: clear the busy state, then `window.location.href = href` for an off-origin URL, fetch error or timeout, non-OK status, grid not found, or a fetched `data-page` not equal to the page the link asked for. On a popstate swap the same cases use `location.replace( location.href )`, so Forward history survives.
 - Archives never have `data-mai-swap`, so their pagination is untouched.
 
 - [ ] **Step 1: Write the script changes.**
 - [ ] **Step 2: Build:** `npx gulp build:js` (and `build:css` if the SCSS changed). Only the intended built files change. Commit, rebuild again, `git status` empty.
 - [ ] **Step 3: Size:** `gzip -c assets/js/min/load-more.min.js | wc -c`, under 2048. Put it in the commit message.
-- [ ] **Step 4: Browser checks on local-site-a, headless:** Numeric grid page 1 to 3 swaps without a reload (check `performance.navigation` or a window marker survives), URL updates, refresh shows the same page; Back and Forward swap correctly including back to page 1; Previous / Next grid the same; two grids on one page page independently and keep each other's arg in the URL; a grid with `mai_grid_pagination_reload` true does a full reload and a page with only that grid loads no script; the blog archive Numeric still reloads; double click fetches once; a forced wrong page (Playwright route serving page 1 for page 2) navigates instead; focus lands on the grid and the live region text is right; page 2 images are lazy with no `fetchpriority`; trace shows no new render-blocking request and no long task at load.
+- [ ] **Step 4: Browser checks on local-site-a, headless:**
+  - Numeric grid page 1 to 3 swaps without a reload (a window marker survives), the URL updates, and refresh shows the same page. Then refresh, Back twice: each step shows the page the URL names.
+  - Back and Forward swap correctly, including back to page 1. Previous / Next grid the same.
+  - Two swap grids on one page, each paged, then Back three times: both grids match the URL at every step, and each keeps the other's arg in the URL.
+  - Two identical grids (keys `x` and `x-2`): each pages on its own, and the wrong-page fallback reads the `-2` arg.
+  - A Load More grid on the same page clicked once, then a swap grid paged, then Back: the Load More entries stay and the Load More grid is not fetched.
+  - An anchor link clicked after a swap, then Back and Forward: no fetch.
+  - Back pressed twice quickly while the first fetch is slowed (Playwright route delay): the grid ends on the page the URL names.
+  - A popstate fetch forced to fail: `location.replace` is used and Forward still works.
+  - A grid with `mai_grid_pagination_reload` true does a full reload, and a page with only that grid loads no script. The blog archive Numeric still reloads.
+  - Double click fetches once. Clicking the current page fetches nothing.
+  - A forced wrong page (route serving page 1 for page 2) navigates instead of swapping.
+  - Focus lands on the grid, the focus ring on the whole grid looks acceptable with keyboard navigation (screenshot), and the live region text is right. Page 2 images are lazy with no `fetchpriority`.
+  - A trace shows no new render-blocking request and no long task at load.
 - [ ] **Step 5: Commit.** `Grid pagination: swap Numeric and Previous / Next pages in place`.
 
 ### Task 12: Changelog, state and review
