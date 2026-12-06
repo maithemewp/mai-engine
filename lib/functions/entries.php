@@ -245,8 +245,8 @@ function mai_do_entries_close( $args, $query = null ) {
 	if ( isset( $args['pagination_type'] ) && '' !== $args['pagination_type'] ) {
 		$pagination = mai_get_grid_pagination_html( $args );
 
-		// The Load More script and styles load only where a Load More link shows, and not in the editor preview.
-		if ( 'load-more' === $args['pagination_type'] && '' !== $pagination && empty( $args['preview'] ) ) {
+		// The script and styles load only where a Load More link or swapping page links show, and not in the editor preview.
+		if ( mai_grid_needs_script( $args, $pagination ) ) {
 			mai_enqueue_load_more_assets();
 		}
 

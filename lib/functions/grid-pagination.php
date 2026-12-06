@@ -284,6 +284,65 @@ function mai_get_grid_anchor( array $args ): string {
 }
 
 /**
+ * Checks if a grid swaps pages in place instead of reloading the page.
+ *
+ * Only Numeric and Previous / Next grids do. Load More, grids without pagination, archives and
+ * the editor preview never do.
+ *
+ * @since 2.43.0
+ *
+ * @param array $args The grid args.
+ *
+ * @return bool
+ */
+function mai_grid_swaps_pages( array $args ): bool {
+	if ( ! in_array( $args['pagination_type'] ?? '', [ 'numeric', 'prev-next' ], true ) ) {
+		return false;
+	}
+
+	if ( ! empty( $args['preview'] ) || 'archive' === ( $args['context'] ?? '' ) ) {
+		return false;
+	}
+
+	/**
+	 * Filters whether a grid keeps full page reloads for its page links.
+	 *
+	 * Return true to stop a Numeric or Previous / Next grid swapping pages in place.
+	 *
+	 * @since 2.43.0
+	 *
+	 * @param bool  $reload Whether to keep full page reloads. Default false.
+	 * @param array $args   The grid args.
+	 */
+	return ! apply_filters( 'mai_grid_pagination_reload', false, $args );
+}
+
+/**
+ * Checks if a grid needs the Load More script.
+ *
+ * True for a Load More grid that shows its link, and for a grid that swaps pages in place and
+ * shows page links. Never in the editor preview.
+ *
+ * @since 2.43.0
+ *
+ * @param array  $args            The grid args.
+ * @param string $pagination_html The grid's page links or Load More link.
+ *
+ * @return bool
+ */
+function mai_grid_needs_script( array $args, string $pagination_html ): bool {
+	if ( '' === $pagination_html ) {
+		return false;
+	}
+
+	if ( 'load-more' === ( $args['pagination_type'] ?? '' ) ) {
+		return empty( $args['preview'] );
+	}
+
+	return mai_grid_swaps_pages( $args );
+}
+
+/**
  * Adds a paginated grid's attributes to its .entries element.
  *
  * A grid without pagination gets its attributes back untouched.
@@ -317,6 +376,12 @@ function mai_get_grid_entries_atts( array $atts, array $args ): array {
 
 	if ( empty( $atts['id'] ) ) {
 		$atts['id'] = mai_get_grid_anchor( $args );
+	}
+
+	// Page links swap the entries in place. The script announces the text to screen readers.
+	if ( mai_grid_swaps_pages( $args ) ) {
+		$atts['data-mai-swap']    = '';
+		$atts['data-page-loaded'] = (string) mai_get_load_more_args()['page_loaded_text'];
 	}
 
 	return $atts;
@@ -357,12 +422,15 @@ function mai_get_load_more_args(): array {
 		/* translators: %d: number of entries just loaded. */
 		'loaded_text'         => __( '%d more entries loaded', 'mai-engine' ),
 		'loaded_text_one'     => __( '1 more entry loaded', 'mai-engine' ),
+		/* translators: %d: page number just loaded. */
+		'page_loaded_text'    => __( 'Page %d loaded', 'mai-engine' ),
 	];
 
 	/**
 	 * Filters the Load More link's classes and text. The same filter Mai Load More used,
 	 * plus loaded_text, which screen readers announce after a click (%d is the count), and
-	 * loaded_text_one, announced instead when one entry loaded.
+	 * loaded_text_one, announced instead when one entry loaded. page_loaded_text is announced
+	 * after a Numeric or Previous / Next grid swaps its page (%d is the page number).
 	 *
 	 * @since 2.43.0
 	 *

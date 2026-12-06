@@ -39,6 +39,7 @@ final class GridPaginationMarkupTest extends MaiIntegrationTestCase {
 		remove_all_filters( 'mai_load_more_args' );
 		remove_all_filters( 'mai_post_grid_should_count' );
 		remove_all_filters( 'mai_grid_max_page' );
+		remove_all_filters( 'mai_grid_pagination_reload' );
 
 		parent::tear_down();
 	}
@@ -330,6 +331,84 @@ final class GridPaginationMarkupTest extends MaiIntegrationTestCase {
 		$this->assertStringContainsString( 'href="https://example.org/?a=1#my-grid"', $html );
 		$this->assertStringContainsString( 'rel="nofollow"', $html );
 		$this->assertStringNotContainsString( 'rel=', mai_get_load_more_html( 'https://example.org/page/2/', 'x', false ), 'archives leave rel off' );
+	}
+
+	public function test_swap_marker_for_numeric_and_prev_next(): void {
+		foreach ( [ 'numeric', 'prev-next' ] as $type ) {
+			$atts = mai_get_grid_entries_atts( [ 'class' => 'entries' ], $this->args( [ 'pagination_type' => $type ] ) );
+
+			$this->assertArrayHasKey( 'data-mai-swap', $atts, $type );
+			$this->assertSame( '', $atts['data-mai-swap'], $type );
+			$this->assertSame( 'Page %d loaded', $atts['data-page-loaded'], $type );
+		}
+	}
+
+	public function test_no_swap_marker_for_load_more_unpaginated_or_preview(): void {
+		$cases = [
+			'load-more'   => $this->args( [ 'pagination_type' => 'load-more' ] ),
+			'unpaginated' => [ 'pagination_type' => '' ],
+			'preview'     => $this->args( [ 'preview' => true ] ),
+			'archive'     => $this->args( [ 'context' => 'archive' ] ),
+		];
+
+		foreach ( $cases as $name => $args ) {
+			$atts = mai_get_grid_entries_atts( [ 'class' => 'entries' ], $args );
+
+			$this->assertArrayNotHasKey( 'data-mai-swap', $atts, $name );
+			$this->assertArrayNotHasKey( 'data-page-loaded', $atts, $name );
+			$this->assertFalse( mai_grid_swaps_pages( $args ), $name );
+		}
+	}
+
+	public function test_reload_filter_keeps_full_reloads(): void {
+		$seen = null;
+
+		add_filter(
+			'mai_grid_pagination_reload',
+			static function ( $reload, $args ) use ( &$seen ) {
+				$seen = $args;
+				return true;
+			},
+			10,
+			2
+		);
+
+		$args = $this->args();
+		$atts = mai_get_grid_entries_atts( [ 'class' => 'entries' ], $args );
+
+		$this->assertArrayNotHasKey( 'data-mai-swap', $atts );
+		$this->assertSame( $args, $seen, 'the filter receives the grid args' );
+		$this->assertFalse( mai_grid_swaps_pages( $args ) );
+	}
+
+	public function test_page_loaded_text_default_and_filter(): void {
+		$this->assertSame( 'Page %d loaded', mai_get_load_more_args()['page_loaded_text'] );
+
+		add_filter( 'mai_load_more_args', static fn( array $args ): array => array_merge( $args, [ 'page_loaded_text' => 'On page %d' ] ) );
+
+		$atts = mai_get_grid_entries_atts( [ 'class' => 'entries' ], $this->args() );
+
+		$this->assertSame( 'On page %d', $atts['data-page-loaded'] );
+	}
+
+	public function test_script_enqueued_for_swapping_grid_only(): void {
+		$html = '<div>links</div>';
+
+		$this->assertTrue( mai_grid_needs_script( $this->args(), $html ), 'numeric' );
+		$this->assertTrue( mai_grid_needs_script( $this->args( [ 'pagination_type' => 'prev-next' ] ), $html ), 'prev-next' );
+		$this->assertTrue( mai_grid_needs_script( $this->args( [ 'pagination_type' => 'load-more' ] ), $html ), 'load more, as today' );
+
+		$this->assertFalse( mai_grid_needs_script( $this->args(), '' ), 'one page, no links' );
+		$this->assertFalse( mai_grid_needs_script( $this->args( [ 'pagination_type' => 'load-more' ] ), '' ), 'load more without a link' );
+		$this->assertFalse( mai_grid_needs_script( $this->args( [ 'preview' => true ] ), $html ), 'preview' );
+		$this->assertFalse( mai_grid_needs_script( $this->args( [ 'pagination_type' => 'load-more', 'preview' => true ] ), $html ), 'load more preview' );
+		$this->assertFalse( mai_grid_needs_script( $this->args( [ 'context' => 'archive' ] ), $html ), 'archive numeric' );
+		$this->assertFalse( mai_grid_needs_script( [ 'pagination_type' => '' ], $html ), 'unpaginated' );
+
+		add_filter( 'mai_grid_pagination_reload', '__return_true' );
+
+		$this->assertFalse( mai_grid_needs_script( $this->args(), $html ), 'reload filter on' );
+		$this->assertTrue( mai_grid_needs_script( $this->args( [ 'pagination_type' => 'load-more' ] ), $html ), 'load more ignores the reload filter' );
 	}
 
 	public function test_entry_index_start(): void {
