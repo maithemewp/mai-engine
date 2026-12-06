@@ -379,8 +379,9 @@ function mai_get_grid_entries_atts( array $atts, array $args ): array {
 	}
 
 	// Page links swap the entries in place. The script announces the text to screen readers.
+	// The marker is true because genesis_attr() drops an empty value and prints true bare.
 	if ( mai_grid_swaps_pages( $args ) ) {
-		$atts['data-mai-swap']    = '';
+		$atts['data-mai-swap']    = true;
 		$atts['data-page-loaded'] = (string) mai_get_load_more_args()['page_loaded_text'];
 	}
 

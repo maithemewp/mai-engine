@@ -338,7 +338,7 @@ final class GridPaginationMarkupTest extends MaiIntegrationTestCase {
 			$atts = mai_get_grid_entries_atts( [ 'class' => 'entries' ], $this->args( [ 'pagination_type' => $type ] ) );
 
 			$this->assertArrayHasKey( 'data-mai-swap', $atts, $type );
-			$this->assertSame( '', $atts['data-mai-swap'], $type );
+			$this->assertTrue( $atts['data-mai-swap'], $type );
 			$this->assertSame( 'Page %d loaded', $atts['data-page-loaded'], $type );
 		}
 	}
