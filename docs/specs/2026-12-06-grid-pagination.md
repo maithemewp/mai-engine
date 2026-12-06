@@ -22,8 +22,9 @@ Mike decided on 2026-12-06 that Load More moves into Mai Engine. Mai Load More i
 
 ## Non-goals
 
-- Changing the URL as entries load (no pushState). The back button returns to the page as first loaded.
-- Infinite scroll, or Numeric navigation without a page reload.
+- Changing the URL as Load More appends entries (no pushState for Load More). The back button returns to the page as first loaded.
+- Infinite scroll.
+- Swapping archive pages in place. Archive Numeric and Previous / Next keep full page reloads.
 - User grids.
 - Any search engine presence for paged grid URLs.
 
@@ -53,6 +54,7 @@ Read from WordPress 7.1.5.
 5. **"Never count" filters are `mai_post_grid_should_count` and `mai_term_grid_should_count`.** `count_total` stays free for a future filter on the number itself.
 6. **Phases 1 and 2 are one plan and one release.** The sweep then deletes Mai Load More from every site at once, closing its admin-ajax endpoint everywhere with no long overlap.
 7. **The recent grid cache work must not get worse or stop working.** See "Grid cache safety".
+8. **Grid Numeric and Previous / Next swap pages in place** (Mike, 2026-12-06, after the first build). No UI setting. A developer filter keeps full reloads for sites that need a pageview per page. Grids only, never archives. See "Swapping grid pages in place".
 
 ## Grid cache safety
 
@@ -137,13 +139,30 @@ Inside `.entries`, after `.entries-wrap`:
 - The fetch sends cookies for the same origin, so a signed-in person gets their own page 2 (private posts, their reactions).
 - Scripts inside fetched entries do not run, the same as with Mai Load More today.
 
+### Swapping grid pages in place
+
+Added 2026-12-06 after the first build. Mai Post Grid and Mai Term Grid only.
+
+- Clicking a Numeric or Previous / Next link in a grid fetches that link's URL, the same way Load More does, and replaces this grid's `.entries-wrap` children and its pagination with the fetched grid's. The page does not reload. Core's Query Loop does the same when "Reload full page" is off: it fetches the whole page, parses it and swaps the query's region (`wp-includes/js/dist/script-modules/interactivity-router/index.js`).
+- The server still renders the whole page for each fetch. The saving is in the browser: no reload of styles, scripts and images, no flash, no jump.
+- The URL changes to the link's URL with `history.pushState()`, so refresh and sharing show the same page. Only this grid's page arg differs, so another grid's page arg in the URL is kept. Back and Forward fetch the URL they land on and swap the grid again. When a history entry was not made by a swap, the browser handles it as today.
+- After a swap: copy the fetched `.entries` `data-page`, `data-pages` and `data-next`, scroll the grid's top into view when it is above the viewport, move focus to the grid (`tabindex="-1"`), and announce "Page N loaded" (filterable text) in the grid's polite live region.
+- Every image in swapped entries gets `loading="lazy"` and loses `fetchpriority`, as with Load More.
+- Fallback to a normal navigation, exactly as Load More does: off-origin URL, fetch error or timeout, non-OK status, the grid not found in the fetched page, or the fetched grid's `data-page` not matching the page asked for (a page cache that ignores query strings). Modified clicks (new tab) are left alone. Without JavaScript the links are normal links.
+- Clicks during a fetch are ignored.
+- Scripts inside swapped entries do not run, the same as Load More. Analytics see no new pageview.
+- **Keeping full reloads.** `mai_grid_pagination_reload` (filter, default `false`, receives the grid args) returning true leaves that grid's links as normal links, for sites that need a pageview and fresh ads per page. No UI setting.
+- The script loads on pages with a swapping grid as well as on pages with Load More. A page with only reloading grids, or only archives, loads no script.
+- Search engines: unchanged. Links keep `rel="nofollow"` and page 2 and later keep `noindex`.
+- Editor preview: unchanged, links stay inert.
+
 ### Script performance
 
 Mike's requirement: the Load More script must never block rendering or slow the page.
 
 - Plain JavaScript with no dependencies. No jQuery, no Interactivity API, no polyfills.
 - Enqueued during render only when Load More is used, through the engine's existing `mai_enqueue_asset()` path (`lib/functions/enqueue.php:182`) with `in_footer` and the `defer` strategy. It is never in the head and never render blocking.
-- Nothing runs at page load except attaching one delegated click listener on the document. No DOM scanning, no layout reads, no observers, no timers.
+- Nothing runs at page load except attaching one delegated click listener on the document, plus one `popstate` listener on the window for grid page swaps. No DOM scanning, no layout reads, no observers, no timers.
 - No prefetching on hover or scroll. Each fetch is a full server render, so it only happens on a click.
 - Minified and committed built. Target: under 2 KB gzipped. The plan records the measured size.
 - The loading spinner's keyframes and the loading state live in a stylesheet, not in a style tag injected per click as Mai Load More does today. That CSS is tiny and only styles states after a click, so it loads with the script in the footer, only on pages using Load More. It never adds to the main stylesheet every page loads.
@@ -215,7 +234,7 @@ The first release that includes phases 1 and 2, expected to be 2.43.0 since this
 - Page links keep every other query arg, so two paginated grids on a page page independently.
 - Archive Load More falls back to normal pagination when FacetWP drives the archive.
 - The Load More script loads deferred in the footer, only where Load More is used, with no work at page load beyond one click listener.
-- No pushState, so the back button goes to the page as first loaded.
+- No pushState for Load More, so the back button goes to the page as first loaded. (Grid Numeric and Previous / Next do push the URL; Mike decided that.)
 - The engine answers the old admin-ajax actions with an error until the stubs are removed.
 - The grid gets an `id` (`mai-grid-{key}`) when it has no anchor.
 - The grid key hashes the constructor args itself instead of using ACF's block ID.
@@ -224,3 +243,5 @@ The first release that includes phases 1 and 2, expected to be 2.43.0 since this
 - The sweep purges page caches and the CDN right after deleting the plugin.
 - Performance numbers go to Mike before merging, not as an automatic gate.
 - Other repos stay out of this plan. The engine ships first.
+- Swapped grid pages announce "Page N loaded" and move focus to the grid.
+- The reload filter is named `mai_grid_pagination_reload`.
