@@ -58,7 +58,7 @@ Status: idea (waiting on Mike's review)
 **Files:**
 - Create: `lib/functions/grid-pagination.php`
 - Modify: `lib/init.php` (add `'functions/grid-pagination'` to the functions list, after `functions/entries`)
-- Modify: `tests/phpunit/integration/plugin-loader.php` (require the new file)
+- Modify: `tests/phpunit/integration/plugin-loader.php` (require the new file, and `lib/fields/wp-term-query.php` next to `wp-query.php`; no current test builds a term grid, and a term `Mai_Grid` fatals without it. Term fixtures keep `show` free of `image` unless `mai_get_term_image_id()` loads.)
 - Test: `tests/phpunit/integration/GridPaginationKeyTest.php`
 
 **Interfaces:**
@@ -66,7 +66,7 @@ Status: idea (waiting on Mike's review)
   - `mai_get_grid_key( array $args ): string`: 8 lowercase hex. md5 of `wp_json_encode()` of `$args` with keys sorted recursively and `preview` removed.
   - `mai_claim_grid_key( string $key ): string`: returns `$key` the first time in a request, then `{$key}-2`, `{$key}-3`. Backed by a static array. `mai_reset_grid_keys(): void` empties it (tests only, `@access private`).
   - `mai_get_grid_page_arg( string $key ): string`: `"mai-grid-{$key}-page"`.
-  - `mai_get_requested_grid_page( string $key ): int`: `absint()` of the `$_GET` arg; values below 2 give 1. Never reads `$_GET` when `mai_is_editor()` or the grid is a preview (caller passes the result through; see Task 3).
+  - `mai_get_requested_grid_page( string $key ): int`: `(int) wp_unslash()` of the `$_GET` arg (not `absint()`, which turns `-3` into 3); values below 2 give 1. Never reads `$_GET` when `mai_is_editor()` or the grid is a preview (caller passes the result through; see Task 3).
   - `mai_get_grid_page_url( string $key, int $page, string $fragment = '' ): string`: current URL with only this grid's arg set (`add_query_arg()`), or removed for page 1 (`remove_query_arg()`), plus `#{$fragment}` when given. Escaping is the caller's job.
   - `mai_get_grid_max_page( array $args ): int`: `(int) apply_filters( 'mai_grid_max_page', 100, $args )`, minimum 1.
   - `mai_has_legacy_load_more(): bool`: `class_exists( 'Mai\LoadMore\Ajax' )`. The plugin requires its classes at load (`mai-load-more.php`, `new Ajax()` at file scope).
@@ -89,8 +89,8 @@ Status: idea (waiting on Mike's review)
 ### Task 2: Pagination setting on both grids
 
 **Files:**
-- Modify: `lib/fields/wp-query.php` (defaults at `mai_get_wp_query_defaults()`, sanitize at `mai_get_wp_query_sanitized()`, field after `mai_grid_block_posts_offset`)
-- Modify: `lib/fields/wp-term-query.php` (same three places, field after `mai_grid_block_tax_offset`)
+- Modify: `lib/fields/wp-query.php` (defaults at `mai_get_wp_query_defaults()`, sanitize at `mai_get_wp_query_sanitized()`, field right after Number of Entries, `mai_grid_block_posts_per_page`, `wp-query.php:774`)
+- Modify: `lib/fields/wp-term-query.php` (same three places, field right after `mai_grid_block_tax_number`, `wp-term-query.php:466`)
 - Test: `tests/phpunit/integration/GridPaginationKeyTest.php` (add)
 
 **Interfaces:**
@@ -113,35 +113,37 @@ Status: idea (waiting on Mike's review)
 **Interfaces:**
 - Consumes: Task 1 helpers, Task 2 `pagination` arg.
 - Produces (read by Tasks 4 and 5, all `protected` with public getters):
-  - `Mai_Grid::$key` (string, claimed in `render()`, empty when pagination type is `''`), computed in `__construct()` from the raw `$args` before sanitizing.
+  - `Mai_Grid::$key` (string, empty when pagination type is `''`), hashed in `__construct()` from the raw `$args` before sanitizing.
+  - `Mai_Grid::prepare_pagination(): void`, called at the top of `get_query()` once per instance: claims the key, resolves the type, reads the page, applies the ceiling. Not in `render()`: this harness cannot run `render()` (`GridDeferredExcludesTest.php:69-72`), and every grid test drives `get_query()`.
   - `Mai_Grid::$page` (int ≥ 1), `Mai_Grid::$pagination` (type string), `Mai_Grid::$has_next` (bool), `Mai_Grid::$total_pages` (int, 0 when not counted).
   - Grid args gain `pagination_key`, `pagination_page`, `pagination_type`, `pagination_has_next`, `pagination_total` before `mai_do_entries_open()` runs, so markup code reads them from `$args`.
-  - Filters `mai_post_grid_can_count( bool $can, array $args )` and `mai_term_grid_can_count( bool $can, array $args )`, fired only when the type is not `''`.
+  - Filters `mai_post_grid_should_count( bool $can, array $args )` and `mai_term_grid_should_count( bool $can, array $args )`, fired only when the type is not `''`.
 
 Rules (from the spec's "Querying page N" and "Grid cache safety"; copy exactly):
 - Type `''`: no change at all to today's code path. Assert this with the args snapshot test below.
 - Page 1 in the preview or editor, and never read `$_GET` there.
-- Page above `mai_get_grid_max_page()`: past the end, no query, render the No Results branch.
+- Page above `mai_get_grid_max_page()`: past the end, `get_query()` returns false without querying, so `render()` takes the No Results branch. At page = max, `has_next` is false, so no link ever points above the ceiling.
 - `offset = grid offset + (page - 1) * per page` (post `offset` / `posts_per_page`, term `offset` / `number`).
-- Counting: only type `numeric` and the can-count filter returns true. Post: `no_found_rows` false. Term: total from `wp_count_terms()` with the final term args less `number` and `offset`. `total_pages = ceil( total / per page )`. When it cannot count, type `numeric` renders as `prev-next`.
+- Counting: only type `numeric` and the should-count filter returns true. Post: `no_found_rows` false. Term: total from `wp_count_terms()` with the final term args less `number` and `offset`, except for a hierarchical taxonomy with `hide_empty`, where core's count drops empty parents that the real query keeps (`class-wp-term-query.php:618-623` and `:845-864`); there, count with `fields => ids`, `number => 0` and `count()` the result. `total_pages = ceil( max( 0, total - grid offset ) / per page )`, so a grid Offset adds no phantom last page. When it cannot count, type `numeric` renders as `prev-next`.
 - Not counting: add one to `posts_per_page` (or `number`) in `get_query()` after the `mai_post_grid_query_args` / `mai_term_grid_query_args` filters and before `effective_excludes()` / `can_defer_excludes()`. After the query (and after the deferral filtering), `has_next = count > per page`; drop the extra item from `$query->posts` / `$query->terms`, fix `post_count`, rewind, and restore `query_vars['posts_per_page']` and `query['posts_per_page']` to the asked value. All of this before `update_post_thumbnail_cache()` and before `do_grid_entries()` records `$existing_post_ids` / `$existing_term_ids`.
 - Tiebreaker: set `mai_grid_tiebreak` for every grid whose type is not `''` as well as every non-counting grid, except when `mai_has_legacy_load_more()` and the class `mai-grid-load-more` is present (type is `''` then anyway).
-- Term tiebreak: for a term grid with type not `''`, a one-shot `terms_clauses` callback (added right before `new WP_Term_Query()`, removed right after) appends `, t.term_id {dir}` to `orderby` when the clause is non-empty and does not already contain `term_id`; `{dir}` is the clause's `order`. Term grids with type `''` get nothing.
+- Term tiebreak: for a term grid with type not `''`, a one-shot `terms_clauses` callback (added right before `new WP_Term_Query()`, removed right after) sets `$clauses['orderby'] .= ' ' . $clauses['order'] . ', t.term_id'` when the clause is non-empty and does not already contain `term_id`, and leaves `$clauses['order']` alone. Core builds `"$orderby $order"` (`class-wp-term-query.php:746`), so the result is `ORDER BY tt.count DESC, t.term_id DESC`; appending a direction to `orderby` instead gives `DESC DESC`, a syntax error. Term grids with type `''` get nothing.
 - Optimizer: `Mai_Post_Grid_Query_Optimizer` declines a query carrying `mai_grid_paged` (new query var set by Mai_Grid when page ≥ 2, removed after the query like `mai_grid_tiebreak`). Page 1 unchanged.
 - A page past the end found by the query (no posts on page N ≥ 2) renders No Results, as today.
 
 - [ ] **Step 1: Failing tests** in `GridPaginationQueryTest` (fixtures like `GridTiebreakerTest::set_up()`: ten posts in one category, per page 3):
-  - `test_unpaginated_args_unchanged`: for several grid shapes (plain, tax_meta, exclude_displayed on a singular, offset 2, query_by id, posts_per_page 0) with `pagination` `''`, the final `$query->query_vars` equal a snapshot taken from the same shapes before this task (record the snapshot in the test from the current code first, then commit it with the test).
+  - `test_unpaginated_args_unchanged`: for several grid shapes (plain, tax_meta, exclude_displayed on a singular, offset 2, query_by id, posts_per_page 0) with `pagination` `''`, the final `$query->query_vars` equal a snapshot taken from the same shapes before this task (record the snapshot in the test from the current code first, then commit it with the test). Fixture IDs change between runs, so store IDs in the snapshot as positions in the fixture list and map them back before comparing.
   - `test_page_2_offset`: `$_GET` page 2 shows posts 4 to 6; with grid offset 1, posts 5 to 7.
   - `test_has_next_without_count`: page 3 of 10 at 3 per page has next; page 4 has not; `found_posts` is 0 and `no_found_rows` true on both.
-  - `test_numeric_counts`: type numeric gives `pagination_total` 4; the can-count filter returning false gives total 0 and type `prev-next`.
+  - `test_numeric_counts`: type numeric gives `pagination_total` 4; the should-count filter returning false gives total 0 and type `prev-next`.
   - `test_extra_row_never_excluded_downstream`: a paginated grid of 3 followed by an exclude_displayed grid; the second grid still shows post 4 (the first grid's unseen extra row).
-  - `test_page_past_max_runs_no_query`: page 101 records no query (`$wpdb->num_queries` unchanged around `get_query()`) and renders No Results text.
+  - `test_page_past_max_runs_no_query`: page 101 records no query (`$wpdb->num_queries` unchanged around `get_query()`) and `get_query()` returns false. At page 100 with more posts, `has_next` is false.
+  - `test_counted_total_subtracts_offset`: 10 posts, grid offset 1, 3 per page gives `pagination_total` 3, not 4.
   - `test_bad_page_values`: `abc`, `-3` behave as page 1.
   - `test_preview_ignores_page_arg`: with `preview` true and `$_GET` page 2 set, the grid queries page 1.
   - `test_tiebreak_on_counting_paginated_grid`: the ORDER BY of a numeric counting grid ends with the ID tiebreak.
   - `test_term_grid_paging_and_tiebreak`: twelve terms with equal counts sorted by count; pages 1 to 4 at 3 per page cover every term exactly once; a term grid with type `''` has no `term_id` in its ORDER BY.
-  - `test_term_numeric_total`: `wp_count_terms()` total and `pagination_total` agree with `hide_empty` on and off.
+  - `test_term_numeric_total`: `pagination_total` matches the number of distinct terms actually listed across all pages, with `hide_empty` on and off, in a hierarchical taxonomy that includes an empty parent with a non-empty child.
   - `test_optimizer_declines_page_2`: with the optimizer on (see `PostGridQueryOptimizerGridTest` for how), page 1 is swapped, page 2 is not.
 - [ ] **Step 2: Run, confirm failure.** `composer test-integration -- --filter GridPaginationQueryTest`.
 - [ ] **Step 3: Implement** in `class-mai-grid.php` and the optimizer. Update the comments at `class-mai-grid.php:264` and the `GridTiebreakerTest` class docblock to the new tiebreak rule; keep the comment at `:886`.
@@ -177,29 +179,30 @@ Rules (from the spec's "Querying page N" and "Grid cache safety"; copy exactly):
 **Interfaces:**
 - Consumes: Task 3 `pagination_*` args.
 - Produces:
-  - `mai_get_grid_pagination_html( array $args ): string` in `lib/structure/pagination.php`: archive pagination markup (same classes and structure as `mai_posts_nav()` output after `mai_get_posts_nav_with_classes()`), every link `rel="nofollow"` and ending `#{grid id}`. Numeric uses `paginate_links()` with `base`/`format` built from `mai_get_grid_page_url()`, `total` from `pagination_total`, capped at `mai_get_grid_max_page()`. Prev-next shows Previous when page > 1 and Next when `pagination_has_next`.
+  - `mai_get_grid_pagination_html( array $args ): string` in `lib/structure/pagination.php`, a pure builder (no globals beyond `mai_get_grid_page_url()`). It builds the list directly, mirroring Genesis's `genesis_numeric_posts_nav()` and `genesis_prev_next_posts_nav()` (Genesis `lib/structure/post.php:929-1024`): `<div class="archive-pagination pagination"><ul><li class="pagination-previous">…`, the current page as `<li class="active"><a aria-current="page">`, with grid URLs. Then strip `alignleft` / `alignright` as `mai_posts_nav()` does and run it through `mai_get_posts_nav_with_classes( $html, $type )` with the grid's own type, and wrap it in `archive-pagination-wrap archive-pagination-{type}-wrap`. Not `paginate_links()`: its flat `<a class="page-numbers">` and `<span>` output gets no button classes from `mai_get_posts_nav_with_classes()`, and it adds `=1` to page 1 links. Not `genesis_markup( 'archive-pagination' )`: its filters read the template's `posts_nav`, not the grid's (`pagination.php:46-75`). Every link `rel="nofollow"` and ending `#{grid id}`. Numeric total is `pagination_total` capped at `mai_get_grid_max_page()`. Prev-next shows Previous when page > 1 and Next when `pagination_has_next`.
+  - `mai_get_grid_entries_atts( array $atts, array $args ): array` in `grid-pagination.php`, a pure builder that adds the `.entries` attributes below and returns `$atts` unchanged when the type is `''`. `mai_do_entries_open()` calls it.
+  - `mai_get_grid_entry_index_start( int $page, int $per_page ): int`: `( $page - 1 ) * $per_page`. `mai_do_entries_open()` advances the index by this after its reset.
   - `mai_get_load_more_args(): array`: the `mai_load_more_args` filter with the defaults from the spec's Markup section, verbatim.
   - `mai_get_load_more_html( string $url, string $fragment ): string`: `<p class="{button_wrap_class}"><a class="mai-load-more {button_class}" href="{url}#{fragment}" rel="nofollow" data-loading="{button_text_loading}" data-no-entries="{no_entries_text}" data-no-entries-class="{no_entries_class}">{button_text}</a></p>`, escaped. The `rel` is left off for archives (Task 8 passes a flag: add `bool $nofollow = true`).
   - `.entries` attributes for a paginated grid: `data-mai-grid`, `data-page`, `data-pages` (only when counted), `data-next` (only when has next), and `id="mai-grid-{key}"` when there is no anchor.
   - Each entry of a paginated grid: `data-id="{post or term ID}"`.
-- Entry index: in `mai_do_entries_open()`, after the reset, advance the entry index context so the first entry of page N gets `(N - 1) * per page + 1`. Prove with the test, and record in the commit message whether Mai Load More's `paged * per_page` was off by one.
-- Images: entries on page ≥ 2 never get eager loading or `fetchpriority="high"`. Find what decides that today (`rg -n "fetchpriority|loading.*eager|wp_get_loading_optimization_attributes" lib`), and read the Mai Performance Images plugin (its sibling folder next to this repo, read only) for index- or first-image-keyed behaviour. Report anything there that needs a change in that plugin; do not edit it.
+- Test harness: `entries.php`, `genesis_markup()` and the real `mai_do_entry()` are not loaded in the integration suite (`plugin-loader.php:76-97`), so tests assert on the pure builders above and on `mai_get_load_more_html()`. Wiring (that `mai_do_entries_open()` and `mai_do_entries_close()` call them, the entry index, `data-id`, eager images) is checked on the local site in Task 7 Step 4. Do not add Genesis stand-ins to the loader.
+- Entry index: the first entry of page N gets `(N - 1) * per page + 1`. Record in the commit message whether Mai Load More's `paged * per_page` was off by one.
+- Images on grids: entries on page ≥ 2 never get eager loading or `fetchpriority="high"`. Find what decides that in the engine (`rg -n "fetchpriority|loading.*eager|wp_get_loading_optimization_attributes" lib`) and stop it for page ≥ 2. The plugin known as Mai Performance Images lives in the folder `mai-performance-media` next to this repo (read only). It counts entries per loop and makes the first N eager on every page (`classes/class-mai-entry-loading.php:154-156`), so grid page 2 can still come out eager from it. Report that as a needed change there; do not edit it. The Load More script also covers it (Task 7).
 - Noindex: `add_filter( 'wp_robots', 'mai_grid_page_robots' )`; `mai_grid_page_robots( array $robots ): array` sets `noindex` true when any `$_GET` key matches `/^mai-grid-[a-f0-9]{8}(?:-\d+)?-page$/` with `absint()` value ≥ 2.
 - Preview: in the editor preview, links render but carry no `href` behaviour: render them with `href` but add `tabindex="-1"` and `aria-disabled="true"` and rely on ACF's preview not navigating; confirm by loading a page with a paginated grid in the editor.
 
 - [ ] **Step 1: Failing tests:**
-  - `test_unpaginated_markup_unchanged`: rendering a grid with type `''` gives byte-identical HTML to the same grid rendered before this task (snapshot captured first, as in Task 3).
-  - `test_data_attributes`: page 2 of a counted numeric grid has `data-mai-grid`, `data-page="2"`, `data-pages="4"`, `data-next` with `-page=3`; the last page has no `data-next`.
+  - `test_unpaginated_atts_unchanged`: `mai_get_grid_entries_atts()` returns its input untouched for type `''`.
+  - `test_data_attributes`: page 2 of a counted numeric grid gets `data-mai-grid`, `data-page="2"`, `data-pages="4"`, `data-next` with `-page=3`; the last page has no `data-next`.
   - `test_id_added_only_without_anchor`.
-  - `test_pagination_inside_entries_after_wrap`: the pagination element is a child of `.entries` and follows `.entries-wrap` (use `WP_HTML_Tag_Processor`).
+  - `test_numeric_markup_matches_archive`: `mai_get_grid_pagination_html()` output has the archive structure (`.archive-pagination ul li`, current page `li.active a[aria-current]`) and the button classes `mai_get_posts_nav_with_classes()` adds; page 1 links carry no page arg.
   - `test_links_nofollow_and_fragment`.
   - `test_two_grids_page_independently`: with grid A on page 3 in the URL, grid B's page 2 link keeps A's arg.
-  - `test_numeric_falls_back_to_prev_next` when can-count is false.
+  - `test_numeric_falls_back_to_prev_next` when should-count is false.
   - `test_load_more_link_markup`: classes, text and data attributes from `mai_load_more_args` defaults; a filter changing `button_text` shows up.
-  - `test_entry_index_continues`: first entry on page 2 at 3 per page has `--entry-index:4`.
-  - `test_data_id_on_entries`.
+  - `test_entry_index_start`: `mai_get_grid_entry_index_start( 2, 3 )` is 3 and page 1 is 0.
   - `test_noindex_on_page_2_only`: `wp_robots` gets noindex for `-page=2`, not for `-page=1` or no arg.
-  - `test_page_2_images_not_eager`.
 - [ ] **Step 2: Run, confirm failure.** `composer test-integration -- --filter GridPaginationMarkupTest`.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run, confirm pass, then the full integration suite in random order.**
@@ -216,10 +219,10 @@ Rules (from the spec's "Querying page N" and "Grid cache safety"; copy exactly):
 - Produces: `mai_register_legacy_load_more_stubs(): void` on `init`, registering `wp_ajax_` and `wp_ajax_nopriv_` for `mai_load_more_posts` and `mai_load_more_terms` only when `! mai_has_legacy_load_more()`, each calling `mai_legacy_load_more_stub(): never`, which calls `wp_send_json_error()`.
 
 - [ ] **Step 1: Failing tests:**
-  - `test_legacy_class_left_alone_when_plugin_active` (separate process, stub `Mai\LoadMore\Ajax`): a grid with class `mai-grid-load-more` and `pagination` `numeric` has no `data-mai-grid`, no engine pagination, and its query args equal today's.
+  - `test_legacy_class_left_alone_when_plugin_active` (separate process, stub `Mai\LoadMore\Ajax`): a grid with class `mai-grid-load-more` and `pagination` `numeric` gets type `''`, `mai_get_grid_entries_atts()` adds nothing, and its query args equal today's.
   - `test_legacy_class_means_load_more_without_plugin`.
   - `test_stubs_registered_only_without_plugin`.
-  - `test_stub_answers_json_error`: call the stub through `WP_Ajax_UnitTestCase` style handling (or catch `WPAjaxDieContinueException`) and assert `success` false.
+  - `test_stub_answers_json_error`: tests must extend `MaiIntegrationTestCase`, so do not switch to `WP_Ajax_UnitTestCase`. Instead filter `wp_doing_ajax` to true and `wp_die_ajax_handler` to a handler that throws, capture the output with `ob_start()`, catch the exception, and assert the JSON has `success` false. Outside that setup `wp_send_json_error()` hits a bare `die` and kills PHPUnit.
 - [ ] **Step 2: Run, confirm failure.** `--filter GridPaginationLegacyTest`.
 - [ ] **Step 3: Implement.** Add to `TODO.md`: `Remove the mai_load_more_posts / mai_load_more_terms admin-ajax stubs (lib/functions/grid-pagination.php) two minor releases after 2.43.0, once the sweep has purged every site's cache.`
 - [ ] **Step 4: Run, confirm pass.**
@@ -230,6 +233,7 @@ Rules (from the spec's "Querying page N" and "Grid cache safety"; copy exactly):
 **Files:**
 - Create: `assets/js/load-more.js` → built `assets/js/min/load-more.min.js`
 - Create: `assets/scss/load-more.scss` → built `assets/css/load-more.min.css`
+- Modify: `bin/styles.js` and `bin/tasks.js` (a `loadmore` styles task like `styles.footer`, added to `cssTasks` and exported as `build:load-more-css`; the CSS build lists every stylesheet by name)
 - Modify: `lib/functions/grid-pagination.php` (register on `wp_enqueue_scripts`, enqueue from render)
 - Modify: `lib/functions/entries.php` (enqueue when Load More markup prints)
 
@@ -242,15 +246,16 @@ Script behaviour (spec "Load More script" and "Script performance"; implement ex
 - While loading: `aria-disabled="true"`, a loading class, the label kept at opacity 0 via CSS, the `data-loading` spinner shown; further clicks ignored.
 - `fetch( href, { credentials: 'same-origin' } )`, `DOMParser`, find the container: the link's closest `[data-mai-grid]`, then the same `[data-mai-grid="{key}"]` in the fetched document.
 - Append each `.entries-wrap` child whose `data-id` is not already present; update the container's `data-page`, `data-next` and the link's `href` from the fetched container.
+- Before inserting, on every `img` in the fetched entries: set `loading="lazy"` and remove `fetchpriority`. The server renders page 2 the same for a direct visit and a fetch, so only the script can know the entries are being appended (this covers archives and the Mai Performance Media case).
 - No next page: remove the link's `<p>`, insert `<p class="{data-no-entries-class}">{data-no-entries}</p>` after `.entries-wrap`.
 - Failure (network error, non-OK status, container not found): `window.location.href = href`.
 - Focus the first appended entry (give it `tabindex="-1"` first); update one visually hidden `aria-live="polite"` element per grid with "N more entries loaded" (text from a `data-loaded` attribute added by `mai_get_load_more_html()`, default `%d more entries loaded`, filterable through `mai_load_more_args` key `loaded_text`).
-- CSS: loading state and spinner keyframes only. No styles for the resting link, which uses `.button`.
+- CSS: loading state and spinner keyframes only. The keyframes must be named `mailoadmorespin`, because the default `button_text_loading` SVG carries `style="animation:mailoadmorespin 2s linear infinite;"` (mai-load-more `classes/class-load-more.php:94`). No styles for the resting link, which uses `.button`.
 
 - [ ] **Step 1: Write the script and SCSS.**
 - [ ] **Step 2: Build:** `npx gulp build:js` and `npx gulp build:css`. Expected: `assets/js/min/load-more.min.js` and `assets/css/load-more.min.css` exist; no other built file changes (`git status`).
 - [ ] **Step 3: Record the size:** `gzip -c assets/js/min/load-more.min.js | wc -c`. Expected: under 2048. Put the number in the commit message.
-- [ ] **Step 4: Test on a local site** (pick one with `mai-sites-local`; never write its name in the repo): a page with a Load More grid of 3 per page over 10 posts. Headless Playwright script checks: three clicks give 10 entries with no duplicates, the link is gone and the no-entries text shows, focus is on the first new entry each time, a double click appends once, and the script and stylesheet are absent on a page without Load More. Then a DevTools performance trace (skill `browser-testing-with-devtools`): no new render-blocking request, no long task from this script at load.
+- [ ] **Step 4: Test on a local site** (pick one with `mai-sites-local`; never write its name in the repo): a page with a Load More grid of 3 per page over 10 posts. Headless Playwright script checks: three clicks give 10 entries with no duplicates, the link is gone and the no-entries text shows, focus is on the first new entry each time, a double click appends once, and the script and stylesheet are absent on a page without Load More. Also check the wiring the integration suite cannot: `.entries` carries the data attributes, entries carry `data-id`, the first entry of page 2 has `--entry-index:4`, the pagination sits inside `.entries` after `.entries-wrap`, page 2 images are lazy with no `fetchpriority`, and Numeric and Previous / Next look the same as archive pagination. Then a DevTools performance trace (skill `browser-testing-with-devtools`): no new render-blocking request, no long task from this script at load.
 - [ ] **Step 5: Commit** the sources, built files and PHP. `Grid pagination: Load More script and styles`.
 
 ### Task 8: Archive Load More
@@ -263,18 +268,21 @@ Script behaviour (spec "Load More script" and "Script performance"; implement ex
 
 **Interfaces:**
 - Consumes: Task 5 `mai_get_load_more_html()`, Task 7 `mai_enqueue_load_more_assets()`.
-- Produces: `mai_is_archive_load_more(): bool`: false when `class_exists( 'facetwp' )` (matches `mai_do_loop()`), false when `mai_has_legacy_load_more()`; true when `apply_filters( 'mai_load_more_archive_should_run', false, [] )` is true or `mai_get_template_args()['posts_nav']` is `'load-more'`. The filter's second argument is an empty array; document that it used to receive Genesis attr args.
+- Produces: `mai_is_archive_load_more(): bool`: false when `class_exists( 'facetwp' )` (matches `mai_do_loop()`), false when `mai_has_legacy_load_more()`; true when `apply_filters( 'mai_load_more_archive_should_run', false, [ 'params' => [ 'args' => mai_get_template_args() ] ] )` is true or `mai_get_template_args()['posts_nav']` is `'load-more'`. The second argument keeps the shape Mai Load More passed (`class-archive.php:28`), so site callbacks reading `$args['params']['args']` keep working.
+- `mai_get_archive_posts_nav(): string`: the template's `posts_nav`, except `'load-more'` becomes `'numeric'` whenever `mai_is_archive_load_more()` is false. Every place that reads `posts_nav` (`mai_genesis_posts_nav()`, `mai_archive_pagination_wrap()`, `mai_archive_pagination_type()`, `mai_posts_nav()`) uses it, so a fallback archive (FacetWP, or Mai Load More still active) shows styled numeric pagination instead of `archive-pagination-load-more` with no button classes.
+- `mai_get_archive_next_url(): string`: `get_next_posts_page_link( $max )` when `max( 1, (int) get_query_var( 'paged' ) ) < $max`, where `$max = (int) $wp_query->max_num_pages`, else `''`. A one-page archive gets no link.
 
 Rules:
 - When true: `mai_genesis_posts_nav()` returns `'prev-next'` to Genesis so nothing breaks if Genesis reads it, and both `remove_action( 'genesis_after_endwhile', 'mai_posts_nav', 9 )` and `remove_action( 'genesis_after_endwhile', 'genesis_posts_nav' )` run before the loop (hook on `genesis_before_loop`).
-- `.entries-archive` gets `data-mai-grid="archive"`, `data-page`, `data-next` (`get_next_posts_page_link()` when `get_query_var( 'paged' )` < `$wp_query->max_num_pages`), entries get `data-id`, and the Load More link prints inside `.entries` after `.entries-wrap` with `$nofollow` false.
-- Archive page 2+ appended entries: no eager images, same as Task 5.
+- `.entries-archive` gets `data-mai-grid="archive"`, `data-page`, `data-next` from `mai_get_archive_next_url()`, entries get `data-id`, and the Load More link prints inside `.entries` after `.entries-wrap` with `$nofollow` false.
+- Archive appended entries: the script makes their images lazy (Task 7). Direct visits to archive page 2 are not changed.
 - No noindex and no link changes on archives.
+- `mai_get_template_args()` caches statically (`lib/functions/loop.php:166`) and the loop needs Genesis, so tests target the functions above, not a rendered loop.
 
-- [ ] **Step 1: Failing tests:** `test_customizer_choice_exists`, `test_setting_turns_on_load_more` (set the posts_nav setting for posts to `load-more`, go to the blog home, render the loop: link present, archive nav absent), `test_filter_forces_load_more`, `test_facetwp_falls_back` (stub `facetwp` class, separate process), `test_last_page_has_no_link`, `test_link_is_followable`.
+- [ ] **Step 1: Failing tests:** `test_customizer_choice_exists`; `test_is_archive_load_more` (setting value, filter forcing it with the `params` shape, FacetWP stub in a separate process, legacy plugin stub in a separate process); `test_posts_nav_falls_back_to_numeric`; `test_next_url_empty_on_one_page_and_last_page`; `test_archive_link_is_followable` (`mai_get_load_more_html()` with `$nofollow` false has no `rel`). Stub `mai_get_template_args()` values through whatever the loader offers, or run each case in a separate process.
 - [ ] **Step 2: Run, confirm failure.** `--filter ArchiveLoadMoreTest`.
 - [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run, confirm pass; repeat the Task 7 browser check on the local site's blog archive.**
+- [ ] **Step 4: Run, confirm pass; repeat the Task 7 browser check on the local site's blog archive, including that the archive nav is gone, the link loads page 2 and the last page shows the no-entries text.**
 - [ ] **Step 5: Commit.** `Archive Load More in the engine`.
 
 ### Task 9: Performance numbers, changelog and state
@@ -287,7 +295,7 @@ Rules:
 - [ ] **Step 2: CHANGES.md lines**, in the project's order:
   - `Added: Pagination setting for Mai Post Grid and Mai Term Grid blocks, with Numeric, Previous / Next and Load More.`
   - `Added: Load More option for content archives in the Customizer.`
-  - `Added: [Developers] mai_post_grid_can_count, mai_term_grid_can_count and mai_grid_max_page filters.`
+  - `Added: [Developers] mai_post_grid_should_count, mai_term_grid_should_count and mai_grid_max_page filters.`
   - `Changed: Load More now runs from Mai Engine. The Mai Load More plugin can be removed.`
   - `Changed: [Security] Load More no longer uses an admin-ajax endpoint that ran queries from browser input.`
 - [ ] **Step 3: Run everything:** `composer test-unit`, `composer test-integration -- --order-by=random`, the clean rebuild check, and the deployable check from `STATE.md`.
@@ -299,5 +307,5 @@ Rules:
 ## After this plan (not part of the build)
 
 - Mike reviews the branch, then it merges into `develop` and ships in a release he names.
-- mai-reactions and mai-collections add their `can_count` callbacks.
+- mai-reactions and mai-collections add their `should_count` callbacks.
 - The sweep: delete Mai Load More on every site that runs it, purge page caches and CDN, grep child themes for `button.mai-load-more`, move `mai_load_more_archive_should_run` sites over (they keep working through the filter), archive the repo.
