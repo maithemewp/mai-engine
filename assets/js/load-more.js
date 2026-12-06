@@ -352,10 +352,14 @@
 		var url        = location.href;
 		var controller = control();
 		var grids      = Array.from( document.querySelectorAll( '[data-mai-grid][data-mai-swap]' ) ).filter( function( grid ) {
+			// Any fetch still loading, a click or an earlier Back or Forward, belongs to a history
+			// entry that is no longer current. Cancel it, so a click never adds history on top.
+			stop( grid.maiFetch );
+			release( grid, grid.maiFetch );
+
 			return pageOf( grid, url ) !== +grid.getAttribute( 'data-page' );
 		} );
 
-		// An earlier Back or Forward still loading asked for a URL that is no longer current.
 		stop( popping );
 		popping = null;
 
@@ -367,7 +371,6 @@
 		popping = controller;
 
 		grids.forEach( function( grid ) {
-			stop( grid.maiFetch );
 			grid.maiFetch = controller;
 			grid.setAttribute( 'aria-busy', 'true' );
 		} );
