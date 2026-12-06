@@ -297,6 +297,7 @@ function mai_get_wp_term_query_defaults() {
 		'parent'           => '',
 		'number'           => 12,
 		'offset'           => 0,
+		'pagination'       => '',
 		'orderby'          => 'name',
 		'order'            => 'ASC',
 		'exclude'          => '',
@@ -327,6 +328,7 @@ function mai_get_wp_term_query_sanitized( $args ) {
 		'parent'           => 'absint',
 		'number'           => 'absint',
 		'offset'           => 'absint',
+		'pagination'       => 'mai_sanitize_grid_pagination',
 		'orderby'          => 'esc_html',
 		'order'            => 'esc_html',
 		'exclude'          => 'absint',
@@ -471,6 +473,30 @@ function mai_get_wp_term_query_fields() {
 			'default_value'     => $defaults['number'],
 			'placeholder'       => 12,
 			'min'               => 0,
+			'conditional_logic' => [
+				[
+					'field'    => 'mai_grid_block_taxonomy',
+					'operator' => '!=empty',
+				],
+				[
+					'field'    => 'mai_grid_block_tax_query_by',
+					'operator' => '!=',
+					'value'    => 'id',
+				],
+			],
+		],
+		[
+			'key'               => 'mai_grid_block_tax_pagination',
+			'name'              => 'pagination',
+			'label'             => esc_html__( 'Pagination', 'mai-engine' ),
+			'type'              => 'select',
+			'default_value'     => $defaults['pagination'],
+			'choices'           => [
+				''          => esc_html__( 'None', 'mai-engine' ),
+				'numeric'   => esc_html__( 'Numeric', 'mai-engine' ),
+				'prev-next' => esc_html__( 'Previous / Next', 'mai-engine' ),
+				'load-more' => esc_html__( 'Load More', 'mai-engine' ),
+			],
 			'conditional_logic' => [
 				[
 					'field'    => 'mai_grid_block_taxonomy',

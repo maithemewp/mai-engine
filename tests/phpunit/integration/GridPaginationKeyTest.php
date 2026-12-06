@@ -151,4 +151,42 @@ final class GridPaginationKeyTest extends MaiIntegrationTestCase {
 		add_filter( 'mai_grid_max_page', static fn() => 0 );
 		$this->assertSame( 1, mai_get_grid_max_page( [] ) );
 	}
+
+	public function test_pagination_default_is_none(): void {
+		$this->assertSame( '', mai_get_wp_query_defaults()['pagination'] );
+		$this->assertSame( '', mai_get_wp_term_query_defaults()['pagination'] );
+	}
+
+	public function test_pagination_sanitized(): void {
+		$this->assertSame( 'load-more', mai_get_wp_query_sanitized( [ 'pagination' => 'load-more' ] )['pagination'] );
+		$this->assertSame( '', mai_get_wp_query_sanitized( [ 'pagination' => 'bogus' ] )['pagination'] );
+		$this->assertSame( 'prev-next', mai_get_wp_term_query_sanitized( [ 'pagination' => 'prev-next' ] )['pagination'] );
+		$this->assertSame( '', mai_get_wp_term_query_sanitized( [ 'pagination' => 'bogus' ] )['pagination'] );
+		$this->assertSame( 'numeric', mai_sanitize_grid_pagination( 'numeric' ) );
+		$this->assertSame( '', mai_sanitize_grid_pagination( '' ) );
+	}
+
+	public function test_pagination_field_registered(): void {
+		$expected = [
+			''          => 'None',
+			'numeric'   => 'Numeric',
+			'prev-next' => 'Previous / Next',
+			'load-more' => 'Load More',
+		];
+
+		$sets = [
+			'mai_grid_block_posts_pagination' => mai_get_wp_query_fields(),
+			'mai_grid_block_tax_pagination'   => mai_get_wp_term_query_fields(),
+		];
+
+		foreach ( $sets as $key => $fields ) {
+			$found = array_values( array_filter( $fields, static fn( $field ) => ( $field['key'] ?? '' ) === $key ) );
+
+			$this->assertCount( 1, $found, $key );
+			$this->assertSame( 'pagination', $found[0]['name'] );
+			$this->assertSame( 'select', $found[0]['type'] );
+			$this->assertSame( $expected, $found[0]['choices'] );
+			$this->assertArrayNotHasKey( 'desc', $found[0] );
+		}
+	}
 }

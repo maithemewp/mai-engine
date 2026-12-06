@@ -212,3 +212,16 @@ function mai_get_grid_pagination_type( array $args ): string {
 
 	return in_array( $pagination, $types, true ) ? $pagination : '';
 }
+
+/**
+ * Sanitizes the Pagination setting of a grid.
+ *
+ * @since 2.43.0
+ *
+ * @param string $value The saved value.
+ *
+ * @return string One of '', 'numeric', 'prev-next' or 'load-more'.
+ */
+function mai_sanitize_grid_pagination( string $value ): string {
+	return in_array( $value, [ 'numeric', 'prev-next', 'load-more' ], true ) ? $value : '';
+}
