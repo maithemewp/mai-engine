@@ -42,6 +42,14 @@
 		link.classList.add( 'is-loading' );
 	};
 
+	var sameOrigin = function( url ) {
+		try {
+			return new URL( url, location.href ).origin === location.origin;
+		} catch ( error ) {
+			return false;
+		}
+	};
+
 	var getLive = function( grid ) {
 		var live = grid.querySelector( ':scope > .mai-load-more-live' );
 
@@ -64,7 +72,8 @@
 			window.location.href = href;
 		};
 
-		if ( ! wrap ) {
+		// Only ever fetch and append this site's pages.
+		if ( ! wrap || ! sameOrigin( href ) ) {
 			follow();
 			return;
 		}
@@ -117,7 +126,8 @@
 
 				var next = fetched.querySelector( 'a.mai-load-more' );
 
-				if ( next ) {
+				// A next link off this site counts as no next page.
+				if ( next && sameOrigin( next.getAttribute( 'href' ) ) ) {
 					link.href = next.getAttribute( 'href' );
 					setLoading( link, false );
 				} else {

@@ -120,7 +120,9 @@ function mai_get_requested_grid_page( string $key ): int {
 /**
  * Gets the URL of a grid's page, keeping every other query arg.
  *
- * Page 1 has no arg. Escaping is the caller's job.
+ * Page 1 has no arg. Always on this site: the request path is put after the home URL, the way
+ * core's get_pagenum_link() does, so a request like //other.example/ cannot become a host.
+ * Escaping is the caller's job.
  *
  * @since 2.43.0
  *
@@ -131,8 +133,13 @@ function mai_get_requested_grid_page( string $key ): int {
  * @return string
  */
 function mai_get_grid_page_url( string $key, int $page, string $fragment = '' ): string {
-	$arg = mai_get_grid_page_arg( $key );
-	$url = $page > 1 ? add_query_arg( $arg, $page ) : remove_query_arg( $arg );
+	$arg     = mai_get_grid_page_arg( $key );
+	$request = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+	$home    = (string) wp_parse_url( home_url(), PHP_URL_PATH );
+	$request = '' !== trim( $home, '/' ) ? (string) preg_replace( '#^' . preg_quote( untrailingslashit( $home ), '#' ) . '(?=/|\?|$)#i', '', $request ) : $request;
+	$request = (string) preg_replace( '|^[/\\\\]+|', '', $request );
+	$base    = trailingslashit( home_url() ) . $request;
+	$url     = $page > 1 ? add_query_arg( $arg, $page, $base ) : remove_query_arg( $arg, $base );
 
 	return '' !== $fragment ? "{$url}#{$fragment}" : $url;
 }

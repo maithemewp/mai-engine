@@ -103,6 +103,33 @@ final class GridPaginationKeyTest extends MaiIntegrationTestCase {
 		$this->assertStringNotContainsString( '#', $first );
 	}
 
+	public function test_page_url_stays_on_site(): void {
+		$host = wp_parse_url( home_url(), PHP_URL_HOST );
+
+		foreach ( [ '//evil.example/x/?foo=1', '///evil.example/x/?foo=1', '/\\evil.example/x/?foo=1' ] as $uri ) {
+			$_SERVER['REQUEST_URI'] = $uri;
+
+			foreach ( [ mai_get_grid_page_url( 'aaaaaaaa', 2, 'g' ), mai_get_grid_page_url( 'aaaaaaaa', 1 ) ] as $url ) {
+				$this->assertSame( $host, wp_parse_url( $url, PHP_URL_HOST ), "{$uri} gives {$url}" );
+				$this->assertSame( $host, wp_parse_url( esc_url( $url ), PHP_URL_HOST ), "{$uri} escaped" );
+				$this->assertStringContainsString( 'foo=1', $url );
+			}
+		}
+
+		$_SERVER['REQUEST_URI'] = '/x/?foo=1';
+
+		$this->assertSame( home_url( '/x/?foo=1&mai-grid-aaaaaaaa-page=2' ), mai_get_grid_page_url( 'aaaaaaaa', 2 ), 'path and args kept' );
+
+		// A site in a subfolder keeps the folder once.
+		$sub = static fn(): string => 'http://example.org/sub';
+		add_filter( 'home_url', $sub );
+		$_SERVER['REQUEST_URI'] = '/sub/x/?foo=1';
+
+		$this->assertSame( 'http://example.org/sub/x/?foo=1&mai-grid-aaaaaaaa-page=2', mai_get_grid_page_url( 'aaaaaaaa', 2 ) );
+
+		remove_filter( 'home_url', $sub );
+	}
+
 	public function test_pagination_type_rules(): void {
 		$base = [ 'query_by' => 'tax_meta', 'posts_per_page' => 12, 'number' => 12, 'class' => '' ];
 
