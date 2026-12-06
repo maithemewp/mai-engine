@@ -36,12 +36,15 @@ function mai_genesis_posts_nav( $value ) {
  * Checks whether the archive uses Load More.
  *
  * Not with FacetWP, which drives its own pagination, and not while Mai Load More is active.
- * Otherwise when the archive's Entry Pagination Type is Load More, or when the
- * mai_load_more_archive_should_run filter returns true.
+ * Not on an archive that Genesis renders instead of the engine loop, such as a plugin post
+ * type archive without its own Content Archive settings: the link prints in the engine loop,
+ * so the archive keeps its pagination there. Otherwise when the archive's Entry Pagination
+ * Type is Load More, or when the mai_load_more_archive_should_run filter returns true.
  *
  * @since 2.43.0
  *
- * @param array|null $args The template args. Null reads mai_get_template_args().
+ * @param array|null $args The template args. Null reads mai_get_template_args() and checks
+ *                         that the archive uses the engine loop.
  *
  * @return bool
  */
@@ -50,7 +53,14 @@ function mai_is_archive_load_more( ?array $args = null ): bool {
 		return false;
 	}
 
-	$args = null === $args ? mai_get_template_args() : $args;
+	// The real request. Passed args are for tests, which have no engine loop to check.
+	if ( null === $args ) {
+		if ( ! mai_has_custom_loop() ) {
+			return false;
+		}
+
+		$args = mai_get_template_args();
+	}
 
 	if ( 'archive' !== ( $args['context'] ?? '' ) ) {
 		return false;
@@ -62,7 +72,9 @@ function mai_is_archive_load_more( ?array $args = null ): bool {
 
 	/**
 	 * Filters whether an archive uses Load More, whatever its Entry Pagination Type says.
-	 * The filter Mai Load More used, with the same second argument.
+	 * The filter Mai Load More used. Only params.args (the archive's template args) is carried
+	 * over from its second argument. Its index, params.query and the other genesis_markup
+	 * keys are not passed.
 	 *
 	 * @since 2.43.0
 	 *
@@ -85,8 +97,8 @@ function mai_is_archive_load_more( ?array $args = null ): bool {
  * @return string
  */
 function mai_get_archive_posts_nav( ?array $args = null ): string {
-	$args = null === $args ? mai_get_template_args() : $args;
-	$type = (string) mai_isset( $args, 'posts_nav', 'numeric' );
+	// Null is passed on, so the real request also checks that the archive uses the engine loop.
+	$type = (string) mai_isset( null === $args ? mai_get_template_args() : $args, 'posts_nav', 'numeric' );
 
 	if ( 'load-more' === $type && ! mai_is_archive_load_more( $args ) ) {
 		return 'numeric';

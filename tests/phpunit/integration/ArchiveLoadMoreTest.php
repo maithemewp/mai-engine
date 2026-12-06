@@ -141,6 +141,52 @@ final class ArchiveLoadMoreTest extends MaiIntegrationTestCase {
 		$this->assertSame( 'numeric', mai_get_archive_posts_nav( $this->archive( 'load-more' ) ) );
 	}
 
+	/**
+	 * An archive Genesis renders instead of the engine loop (mai_has_custom_loop() false) never
+	 * prints the link, so it must keep its pagination, even when the filter forces Load More.
+	 * mai_has_custom_loop() caches statically, so this runs in its own process.
+	 */
+	#[RunInSeparateProcess]
+	public function test_not_without_engine_loop(): void {
+		$asked = 0;
+
+		add_filter(
+			'mai_has_custom_loop',
+			static function () use ( &$asked ) {
+				++$asked;
+				return false;
+			}
+		);
+		add_filter( 'mai_load_more_archive_should_run', '__return_true' );
+
+		$this->assertFalse( mai_is_archive_load_more() );
+		$this->assertSame( 1, $asked, 'the real request checks the engine loop' );
+		$this->assertSame( 'numeric', mai_get_archive_posts_nav() );
+		$this->assertSame( 'numeric', mai_genesis_posts_nav( 'numeric' ) );
+
+		// Nothing is removed, so Genesis prints its pagination.
+		mai_archive_load_more_remove_nav();
+		$this->assertSame( 9, has_action( 'genesis_after_endwhile', 'mai_posts_nav' ) );
+	}
+
+	/** Passed args skip the engine loop check, so the tests above still cover the setting and filter. */
+	#[RunInSeparateProcess]
+	public function test_passed_args_skip_engine_loop_check(): void {
+		$asked = 0;
+
+		add_filter(
+			'mai_has_custom_loop',
+			static function () use ( &$asked ) {
+				++$asked;
+				return false;
+			}
+		);
+
+		$this->assertTrue( mai_is_archive_load_more( $this->archive( 'load-more' ) ) );
+		$this->assertSame( 'load-more', mai_get_archive_posts_nav( $this->archive( 'load-more' ) ) );
+		$this->assertSame( 0, $asked );
+	}
+
 	public function test_posts_nav_falls_back_to_numeric(): void {
 		$this->assertSame( 'numeric', mai_get_archive_posts_nav( $this->archive( 'numeric' ) ) );
 		$this->assertSame( 'prev-next', mai_get_archive_posts_nav( $this->archive( 'prev-next' ) ) );
