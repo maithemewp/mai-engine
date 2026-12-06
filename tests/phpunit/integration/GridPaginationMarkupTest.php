@@ -80,6 +80,29 @@ final class GridPaginationMarkupTest extends MaiIntegrationTestCase {
 		return mai_get_grid_page_arg( $key );
 	}
 
+	/**
+	 * Prints attributes the way genesis_attr() does (genesis/lib/functions/markup.php, the loop in
+	 * genesis_attr()): falsy values are skipped and true prints the bare name. Genesis is not loaded
+	 * in this harness, so the loop is mirrored here.
+	 */
+	private function genesis_open_tag( array $atts ): string {
+		$output = '';
+
+		foreach ( $atts as $key => $value ) {
+			if ( ! $value ) {
+				continue;
+			}
+
+			if ( true === $value ) {
+				$output .= esc_html( $key ) . ' ';
+			} else {
+				$output .= sprintf( '%s="%s" ', esc_html( $key ), esc_attr( $value ) );
+			}
+		}
+
+		return '<div ' . trim( $output ) . '>';
+	}
+
 	// ---- Tests ----
 
 	public function test_unpaginated_atts_unchanged(): void {
@@ -343,6 +366,46 @@ final class GridPaginationMarkupTest extends MaiIntegrationTestCase {
 		}
 	}
 
+	public function test_swap_marker_survives_rendering(): void {
+		foreach ( [ 'numeric', 'prev-next' ] as $type ) {
+			$atts = mai_get_grid_entries_atts( [ 'class' => 'entries' ], $this->args( [ 'pagination_type' => $type ] ) );
+			$tags = new WP_HTML_Tag_Processor( $this->genesis_open_tag( $atts ) );
+
+			$this->assertTrue( $tags->next_tag( 'DIV' ), $type );
+			$this->assertTrue( $tags->get_attribute( 'data-mai-swap' ), $type . ': printed bare' );
+			$this->assertSame( 'Page %d loaded', $tags->get_attribute( 'data-page-loaded' ), $type );
+			$this->assertSame( self::KEY, $tags->get_attribute( 'data-mai-grid' ), $type );
+		}
+
+		$cases = [
+			'load-more' => $this->args( [ 'pagination_type' => 'load-more' ] ),
+			'archive'   => $this->args( [ 'context' => 'archive' ] ),
+			'preview'   => $this->args( [ 'preview' => true ] ),
+		];
+
+		foreach ( $cases as $name => $args ) {
+			$tags = new WP_HTML_Tag_Processor( $this->genesis_open_tag( mai_get_grid_entries_atts( [ 'class' => 'entries' ], $args ) ) );
+
+			$this->assertTrue( $tags->next_tag( 'DIV' ), $name );
+			$this->assertNull( $tags->get_attribute( 'data-mai-swap' ), $name );
+		}
+	}
+
+	public function test_swap_pagination_markup_the_script_selects(): void {
+		foreach ( [ 'numeric', 'prev-next' ] as $type ) {
+			$tags = new WP_HTML_Tag_Processor( mai_get_grid_pagination_html( $this->args( [ 'pagination_type' => $type, 'pagination_page' => 2 ] ) ) );
+
+			// The script selects .entries > .archive-pagination, so the markup starts with it.
+			$this->assertTrue( $tags->next_tag(), $type );
+			$this->assertTrue( $tags->has_class( 'archive-pagination' ), $type . ': top-level element is .archive-pagination' );
+		}
+
+		$current = array_filter( $this->links( mai_get_grid_pagination_html( $this->args( [ 'pagination_page' => 2 ] ) ) ), static fn( array $link ): bool => 'page' === $link['current'] );
+
+		$this->assertCount( 1, $current, 'numeric marks the current page link with aria-current' );
+		$this->assertStringContainsString( $this->page_arg() . '=2', array_values( $current )[0]['href'] );
+	}
+
 	public function test_no_swap_marker_for_load_more_unpaginated_or_preview(): void {
 		$cases = [
 			'load-more'   => $this->args( [ 'pagination_type' => 'load-more' ] ),
@@ -391,7 +454,7 @@ final class GridPaginationMarkupTest extends MaiIntegrationTestCase {
 		$this->assertSame( 'On page %d', $atts['data-page-loaded'] );
 	}
 
-	public function test_script_enqueued_for_swapping_grid_only(): void {
+	public function test_grid_needs_script_for_swapping_grid_only(): void {
 		$html = '<div>links</div>';
 
 		$this->assertTrue( mai_grid_needs_script( $this->args(), $html ), 'numeric' );
