@@ -61,6 +61,8 @@ Mai_Post_Grid_Query_Optimizer_Database::$mariadb_min = (string) ( getenv( 'WP_TE
 require_once $plugin_root . '/lib/fields/grid-display.php';
 require_once $plugin_root . '/lib/fields/grid-layout.php';
 require_once $plugin_root . '/lib/fields/wp-query.php';
+require_once $plugin_root . '/lib/fields/wp-term-query.php';
+require_once $plugin_root . '/lib/functions/grid-pagination.php';
 
 // MUST come before query-cache.php. That file hooks Mai_Query_Cache::on_delete to
 // deleted_post, and wp-phpunit's bootstrap calls _delete_all_posts() while setting up, which

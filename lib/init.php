@@ -290,6 +290,7 @@ function mai_load_files() {
 		'functions/deprecated',
 		'functions/enqueue',
 		'functions/entries',
+		'functions/grid-pagination',
 		'functions/fonts',
 		'functions/helpers',
 		'functions/icons',
