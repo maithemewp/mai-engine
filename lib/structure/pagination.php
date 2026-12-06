@@ -71,7 +71,10 @@ function mai_is_archive_load_more( ?array $args = null ): bool {
 	}
 
 	/**
-	 * Filters whether an archive uses Load More, whatever its Entry Pagination Type says.
+	 * Filters whether an archive uses Load More when its Entry Pagination Type is not Load More.
+	 * Return true to turn it on. Not run where Load More cannot run (FacetWP, an active Mai Load
+	 * More plugin, or an archive outside the engine loop).
+	 *
 	 * The filter Mai Load More used. Only params.args (the archive's template args) is carried
 	 * over from its second argument. Its index, params.query and the other genesis_markup
 	 * keys are not passed.

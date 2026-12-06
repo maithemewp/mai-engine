@@ -433,7 +433,9 @@ function mai_register_load_more_assets(): void {
 	wp_register_style( $handle, $style, [], mai_get_asset_version( $style ) );
 
 	// Lets WordPress print the tiny stylesheet inline instead of as a request. Since 6.9, classic
-	// themes move late styles into the head, where a linked stylesheet would block rendering.
+	// themes move late styles into the head (wp_hoist_late_printed_styles(), hooked by
+	// wp_load_classic_theme_block_styles_on_demand()), where a linked stylesheet would block
+	// rendering.
 	wp_style_add_data( $handle, 'path', mai_get_dir() . 'assets/css/load-more.min.css' );
 }
 

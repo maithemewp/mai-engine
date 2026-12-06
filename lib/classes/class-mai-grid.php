@@ -439,9 +439,9 @@ class Mai_Grid {
 						$optimizer->drop( $query );
 					}
 
-					// The marker has done its work. Take it off the query and the args for every
-					// grid, so nothing that reads them later, such as a plugin that serializes the
-					// query's args and runs them again, finds it there.
+					// The markers have done their work. Take them off the query and the args for
+					// every grid, so nothing that reads them later, such as a plugin that serializes
+					// the query's args and runs them again, finds them there.
 					unset( $query->query_vars['mai_grid_tiebreak'], $query->query['mai_grid_tiebreak'], $query->query_vars['mai_grid_paged'], $query->query['mai_grid_paged'] );
 
 					$this->query_args = $asked;
@@ -846,8 +846,9 @@ class Mai_Grid {
 	 * Counts the terms a term grid lists across all its pages.
 	 *
 	 * Uses wp_count_terms() with the final args less number and offset. A hierarchical taxonomy
-	 * with hide_empty is the exception: there the real query keeps an empty parent with a
-	 * non-empty child, which core's count drops, so the IDs are counted instead.
+	 * with hide_empty, queried as hierarchical (the default), is the exception: there the real
+	 * query keeps an empty parent with a non-empty child, which core's count drops, so the IDs
+	 * are counted instead.
 	 *
 	 * @since 2.43.0
 	 *
@@ -1368,11 +1369,13 @@ class Mai_Grid {
 		// rather than a false check on purpose: WP_Query's own default is false, so an absent
 		// key means counting is ON and must be treated the same as an explicit false.
 		//
-		// This guard also keeps a counting grid from deferring. get_query() gives counting grids
-		// without pagination no ID tiebreaker, because their later pages run from saved args that
-		// never carry it, so a padded LIMIT on one would break ties differently from run to run.
-		// Do not drop this guard on the strength of having made the total accurate under padding:
-		// the ordering half would still be broken.
+		// This guard keeps every counting grid from deferring, and it protects two cases. Any
+		// counting grid, Numeric pagination included, would have found_posts skewed by the
+		// padding. A counting grid that does not page through Mai_Grid also has no ID tiebreaker
+		// (get_query() leaves it out, because its later pages run from saved args that never
+		// carry it), so a padded LIMIT on one would break ties differently from run to run. Do not
+		// drop this guard on the strength of having made the total accurate under padding: the
+		// ordering half would still be broken for that second case.
 		if ( empty( $query_args['no_found_rows'] ) ) {
 			$can = false;
 		}
