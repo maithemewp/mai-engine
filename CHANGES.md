@@ -3,7 +3,8 @@
 ## 2.43.0 (TBD)
 * Added: Pagination setting for Mai Post Grid and Mai Term Grid blocks, with Numeric, Previous / Next and Load More.
 * Added: Load More option for content archives in the Customizer.
-* Added: [Developers] `mai_post_grid_should_count`, `mai_term_grid_should_count` and `mai_grid_max_page` filters.
+* Added: Numeric and Previous / Next grid pages load in place without reloading the page.
+* Added: [Developers] `mai_post_grid_should_count`, `mai_term_grid_should_count` and `mai_grid_max_page` and `mai_grid_pagination_reload` filters.
 * Changed: Load More now runs from Mai Engine. The Mai Load More plugin can be removed.
 * Changed: [Security] Load More no longer uses an admin-ajax endpoint that ran queries from browser input.
 

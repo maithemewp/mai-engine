@@ -2,15 +2,16 @@
 Updated: 2026-12-06 by Claude
 
 ## Now
-- **Grid pagination and Load More are built on branch `grid-pagination`** (from `develop` `922c55baa`), all 9 plan tasks plus the final review fixes committed locally, not pushed. Spec `docs/specs/2026-12-06-grid-pagination.md`, plan `docs/plans/2026-12-06-grid-pagination.md`. Build ledger and task reports (git-ignored, local only) in `.superpowers/sdd/2026-12-06-grid-pagination/`.
-- Final review (`/pr-review-toolkit:review-pr`: code, tests, silent failures, comments) found nothing Critical or Important; its test, comment and script fixes are committed. Load More script: 1206 bytes gzipped.
-- Mai Post Grid and Mai Term Grid have a Pagination setting (None, Numeric, Previous / Next, Load More) with real page URLs (`?mai-grid-{8 hex}-page=N`, nofollow links, noindex on page 2 and later). Content archives get Load More in the Customizer "Entry Pagination Type". Load More runs from the engine; the old Mai Load More admin-ajax actions answer with an error when that plugin is gone.
+- **Both grid pagination plans are built on branch `grid-pagination`** (from `develop` `922c55baa`), committed locally, not pushed. Spec `docs/specs/2026-12-06-grid-pagination.md`, plans `docs/plans/2026-12-06-grid-pagination.md` and `docs/plans/2026-12-06-grid-pagination-swap.md`. Build ledgers and task reports (git-ignored, local only) in `.superpowers/sdd/`.
+- Plan one (Numeric, Previous / Next and Load More with real page URLs, nofollow, noindex on page 2 and later) was reviewed with `/pr-review-toolkit:review-pr`. Plan two (grid Numeric and Previous / Next swap pages in place) was reviewed per task. The final `/pr-review-toolkit:review-pr` over the page-swap commits is pending (the controller runs it).
+- Page swaps: `mai_grid_swaps_pages()` marks grids (`data-mai-swap`), `mai_grid_needs_script()` decides the enqueue, `mai_grid_pagination_reload` keeps full reloads, Load More has a `page_loaded_text` arg. Back and Forward cancel any pending swap. Archives keep full reloads. Script `assets/js/min/load-more.min.js` is 1953 bytes gzipped (limit 2048).
+- Browser checks on local-site-a: 22 of 22 pass, plus 2 race checks after the Back fix.
 - `CHANGES.md` has a `2.43.0 (TBD)` section. The plugin version is unchanged.
 - **2.42.0-beta.2 is out (2026-11-24):** `develop` and `beta` on GitHub at `8fd30a48f`.
 
 ## Next
-1. Build `docs/plans/2026-12-06-grid-pagination-swap.md` (agreed): grid Numeric and Previous / Next swap pages in place, Tasks 10 to 12, on this branch, in a fresh session.
-2. Mike reviews the branch. Nothing is pushed until he has.
+1. Mike reviews the branch. Nothing is pushed until he has.
+2. Mike decides on the grid focus ring. Today a focused grid shows the theme's faint 1px grey outline.
 3. Before release, check noindex on a local site with Rank Math active (Yoast is checked), and archive Load More on a post type archive Genesis renders itself (falls back to Numeric by design, not seen on a page yet).
 4. Merge into `develop` on his yes. The release that carries it is his call (expected 2.43.0).
 5. After the release: mai-reactions and mai-collections add their `should_count` callbacks; the Mai Load More sweep (delete the plugin, purge page caches and CDN, check child themes for `button.mai-load-more`, archive the repo).
@@ -18,14 +19,14 @@ Updated: 2026-12-06 by Claude
 ## Blocked / waiting on
 - Mike's review of `grid-pagination`, and the "Calls made without Mike" list in the spec.
 - mai-performance-media needs a change (not made, out of scope): with a grid's Image Loading set to Eager, a direct visit to grid page 2 still gets eager images and can get `fetchpriority="high"`. It restarts its count on every `.entries` open (`class-mai-entry-loading.php:68-74`, `:154-160`) and its marker overrides the engine's `loading="lazy"` (`class-loading-attributes.php:762-763`). Suggested: in `MaiEntryLoading::get_loading()` return `lazy` when the entry args carry `pagination_page` above 1. Load More appends are already covered by the script.
-- Test content left on local-site-a: posts 467 to 476, pages 477 to 480.
+- Test content left on local-site-a: posts 467 to 476, pages 477 to 484.
 - `develop` has local doc commits not on GitHub. Push only with Mike's yes.
 - Hindsight is off on purpose (`"disabled": true` in `~/.agents/hindsight/coding-agent.json`).
 
 ## Verify
-- `composer test-unit` (307, 11 skipped), `composer test-integration -- --order-by=random` (902).
+- `composer test-unit` (307, 11 skipped), `composer test-integration -- --order-by=random` (907).
 - A clean tree must rebuild byte for byte: `npx gulp build:css` and `npx gulp build:js`, then `git status` shows nothing.
-- Deployable check on the committed tree: `git worktree add --detach /tmp/tp-guard HEAD && php vendor/bin/deployable-guard check --root=/tmp/tp-guard; git worktree remove --force /tmp/tp-guard`.
+- Deployable check on the committed tree, as three commands: `git worktree add --detach /tmp/tp-guard HEAD`, then `php vendor/bin/deployable-guard check --root=/tmp/tp-guard`, then `git worktree remove --force /tmp/tp-guard`.
 - Performance on news-site-a (about 85,000 posts, 12 per page, page cache bypassed with an uncached query arg), measured 2026-12-06, medians of 10:
   - Full page, Redis off: Load More page 1 1089 ms, page 2 1093 ms; Numeric page 1 1119 ms, page 2 1108 ms; a page with no grid 1075 ms.
   - Full page, Redis on: Load More 2604 / 2650 ms, Numeric 2613 / 2611 ms, no grid 2347 ms. The local Redis setup is slower and noisy for every page, grid or not.
@@ -35,6 +36,7 @@ Updated: 2026-12-06 by Claude
 ## Gotchas
 - The integration harness cannot run `Mai_Grid::render()`: `entries.php`, `genesis_markup()` and the real `mai_do_entry()` are not loaded (`plugin-loader.php`). Test grids through `get_query()` and pure builders; check markup on a local site.
 - WP_Term_Query builds `"$orderby $order"`, so never append a direction to a term `orderby` clause.
+- Genesis `genesis_attr()` drops falsy attribute values, so a bare data attribute must be `true`, not `''`.
 - `get_attribute()` returns `null` or `true` as well as strings; guard every read with `is_string()`.
 - Grid page links and Load More use `mai_get_grid_page_url()`, which builds from `home_url()`. Never build them from the raw request host.
 - The pre-commit hook rejects client plugin and site names, even in docs. Run `wp` against local sites from `/tmp`; stand-ins are in `docs-local/site-key.md`.
