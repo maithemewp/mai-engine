@@ -1,0 +1,29 @@
+// Load More states after a click. The resting link is a .button and needs nothing here.
+.mai-load-more.is-loading {
+	position: relative;
+	cursor: progress;
+
+	// Hidden, not removed, so the link keeps its width.
+	> .mai-load-more__text {
+		opacity: 0;
+	}
+
+	// Any spinner spins, including one from the mai_load_more_args filter.
+	svg {
+		animation: mai-load-more-spin 2s linear infinite;
+	}
+}
+
+.mai-load-more__loading {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	line-height: 0;
+}
+
+@keyframes mai-load-more-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}

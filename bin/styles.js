@@ -150,6 +150,18 @@ module.exports.footer = function footerTask() {
         .pipe(notify({ message: config.messages.css }));
 };
 
+// Task to compile Load More SCSS file
+module.exports.loadmore = function loadmoreTask() {
+    return gulp.src('./assets/scss/load-more.scss')
+        .pipe(plumber())
+        .pipe(nativeSass())
+        .pipe(rename('load-more.min.css')) // Rename to add .min
+        .pipe(postcss(postProcessors))
+        .pipe(stampBuildTime())
+        .pipe(gulp.dest('./assets/css/'))
+        .pipe(notify({ message: config.messages.css }));
+};
+
 // Task to compile editor SCSS file
 module.exports.editor = function editorTask() {
     const editorPostProcessors = [...postProcessors, remtopx({ rootValue: config.css.basefontsize })];

@@ -17,6 +17,7 @@ const cssTasks = [
     styles.editor,
     styles.footer,
     styles.header,
+    styles.loadmore,
     styles.pageheader,
     styles.main,
     styles.maiplugins,
@@ -33,6 +34,7 @@ exports['build:desktop-css'] = styles.desktop;
 exports['build:editor-css'] = styles.editor;
 exports['build:footer-css'] = styles.footer;
 exports['build:header-css'] = styles.header;
+exports['build:load-more-css'] = styles.loadmore;
 exports['build:page-header-css'] = styles.pageheader;
 exports['build:main-css'] = styles.main;
 exports['build:maiplugins-css'] = styles.maiplugins;

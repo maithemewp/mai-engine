@@ -1,0 +1,1 @@
+.mai-load-more.is-loading{cursor:progress;position:relative}.mai-load-more.is-loading>.mai-load-more__text{opacity:0}.mai-load-more.is-loading svg{animation:mai-load-more-spin 2s linear infinite}.mai-load-more__loading{left:50%;line-height:0;position:absolute;top:50%;transform:translate(-50%,-50%)}@keyframes mai-load-more-spin{to{transform:rotate(360deg)}}

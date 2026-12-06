@@ -231,7 +231,14 @@ function mai_do_entries_close( $args, $query = null ) {
 
 	// Page links or Load More, after .entries-wrap. Only a paginated grid carries a pagination type.
 	if ( isset( $args['pagination_type'] ) && '' !== $args['pagination_type'] ) {
-		echo mai_get_grid_pagination_html( $args );
+		$pagination = mai_get_grid_pagination_html( $args );
+
+		// The Load More script and styles load only where a Load More link shows, and not in the editor preview.
+		if ( 'load-more' === $args['pagination_type'] && '' !== $pagination && empty( $args['preview'] ) ) {
+			mai_enqueue_load_more_assets();
+		}
+
+		echo $pagination;
 	}
 
 	genesis_markup(

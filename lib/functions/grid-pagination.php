@@ -344,13 +344,16 @@ function mai_get_load_more_args(): array {
 		'button_wrap_class'   => 'has-xl-margin-top has-text-align-center',
 		'button_class'        => 'button',
 		'button_text'         => __( 'Load More', 'mai-engine' ),
-		'button_text_loading' => '<svg style="animation:mailoadmorespin 2s linear infinite;" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-loader"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 6l0 -3" /><path d="M16.25 7.75l2.15 -2.15" /><path d="M18 12l3 0" /><path d="M16.25 16.25l2.15 2.15" /><path d="M12 18l0 3" /><path d="M7.75 16.25l-2.15 2.15" /><path d="M6 12l-3 0" /><path d="M7.75 7.75l-2.15 -2.15" /></svg>',
+		'button_text_loading' => '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-loader"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 6l0 -3" /><path d="M16.25 7.75l2.15 -2.15" /><path d="M18 12l3 0" /><path d="M16.25 16.25l2.15 2.15" /><path d="M12 18l0 3" /><path d="M7.75 16.25l-2.15 2.15" /><path d="M6 12l-3 0" /><path d="M7.75 7.75l-2.15 -2.15" /></svg>',
 		'no_entries_text'     => __( 'No more entries to show', 'mai-engine' ),
 		'no_entries_class'    => 'mai-no-entries has-md-margin-top has-text-align-center',
+		/* translators: %d: number of entries just loaded. */
+		'loaded_text'         => __( '%d more entries loaded', 'mai-engine' ),
 	];
 
 	/**
-	 * Filters the Load More link's classes and text. The same filter Mai Load More used.
+	 * Filters the Load More link's classes and text. The same filter Mai Load More used,
+	 * plus loaded_text, which screen readers announce after a click (%d is the count).
 	 *
 	 * @since 2.43.0
 	 *
@@ -377,16 +380,69 @@ function mai_get_load_more_html( string $url, string $fragment, bool $nofollow =
 	$href = '' !== $fragment ? "{$url}#{$fragment}" : $url;
 
 	return sprintf(
-		'<p class="%s"><a class="%s" href="%s"%s data-loading="%s" data-no-entries="%s" data-no-entries-class="%s">%s</a></p>',
+		'<p class="%s"><a class="%s" href="%s"%s data-loading="%s" data-loaded="%s" data-no-entries="%s" data-no-entries-class="%s">%s</a></p>',
 		esc_attr( (string) $args['button_wrap_class'] ),
 		esc_attr( trim( 'mai-load-more ' . (string) $args['button_class'] ) ),
 		esc_url( $href ),
 		$nofollow ? ' rel="nofollow"' : '',
 		esc_attr( (string) $args['button_text_loading'] ),
+		esc_attr( (string) $args['loaded_text'] ),
 		esc_attr( (string) $args['no_entries_text'] ),
 		esc_attr( (string) $args['no_entries_class'] ),
 		esc_html( (string) $args['button_text'] )
 	);
+}
+
+add_action( 'wp_enqueue_scripts', 'mai_register_load_more_assets' );
+/**
+ * Registers the Load More script and stylesheet.
+ *
+ * Only registered here. mai_enqueue_load_more_assets() enqueues them when a Load More link
+ * renders, so they load only on pages that use it. The script is deferred, in the footer.
+ *
+ * @since 2.43.0
+ *
+ * @return void
+ */
+function mai_register_load_more_assets(): void {
+	$handle = mai_get_handle() . '-load-more';
+	$script = mai_get_asset_url( 'load-more.js' );
+	$style  = mai_get_asset_url( 'load-more.css' );
+
+	wp_register_script(
+		$handle,
+		$script,
+		[],
+		mai_get_asset_version( $script ),
+		[
+			'in_footer' => true,
+			'strategy'  => 'defer',
+		]
+	);
+
+	wp_register_style( $handle, $style, [], mai_get_asset_version( $style ) );
+
+	// Lets WordPress print the tiny stylesheet inline instead of as a request. Since 6.9, classic
+	// themes move late styles into the head, where a linked stylesheet would block rendering.
+	wp_style_add_data( $handle, 'path', mai_get_dir() . 'assets/css/load-more.min.css' );
+}
+
+/**
+ * Enqueues the Load More script and stylesheet. Called where a Load More link renders.
+ *
+ * @since 2.43.0
+ *
+ * @return void
+ */
+function mai_enqueue_load_more_assets(): void {
+	$handle = mai_get_handle() . '-load-more';
+
+	if ( ! wp_script_is( $handle, 'registered' ) ) {
+		mai_register_load_more_assets();
+	}
+
+	wp_enqueue_script( $handle );
+	wp_enqueue_style( $handle );
 }
 
 add_filter( 'wp_robots', 'mai_grid_page_robots' );
