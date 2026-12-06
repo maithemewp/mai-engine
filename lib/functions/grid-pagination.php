@@ -356,11 +356,13 @@ function mai_get_load_more_args(): array {
 		'no_entries_class'    => 'mai-no-entries has-md-margin-top has-text-align-center',
 		/* translators: %d: number of entries just loaded. */
 		'loaded_text'         => __( '%d more entries loaded', 'mai-engine' ),
+		'loaded_text_one'     => __( '1 more entry loaded', 'mai-engine' ),
 	];
 
 	/**
 	 * Filters the Load More link's classes and text. The same filter Mai Load More used,
-	 * plus loaded_text, which screen readers announce after a click (%d is the count).
+	 * plus loaded_text, which screen readers announce after a click (%d is the count), and
+	 * loaded_text_one, announced instead when one entry loaded.
 	 *
 	 * @since 2.43.0
 	 *
@@ -387,13 +389,14 @@ function mai_get_load_more_html( string $url, string $fragment, bool $nofollow =
 	$href = '' !== $fragment ? "{$url}#{$fragment}" : $url;
 
 	return sprintf(
-		'<p class="%s"><a class="%s" href="%s"%s data-loading="%s" data-loaded="%s" data-no-entries="%s" data-no-entries-class="%s">%s</a></p>',
+		'<p class="%s"><a class="%s" href="%s"%s data-loading="%s" data-loaded="%s" data-loaded-one="%s" data-no-entries="%s" data-no-entries-class="%s">%s</a></p>',
 		esc_attr( (string) $args['button_wrap_class'] ),
 		esc_attr( trim( 'mai-load-more ' . (string) $args['button_class'] ) ),
 		esc_url( $href ),
 		$nofollow ? ' rel="nofollow"' : '',
 		esc_attr( (string) $args['button_text_loading'] ),
 		esc_attr( (string) $args['loaded_text'] ),
+		esc_attr( (string) $args['loaded_text_one'] ),
 		esc_attr( (string) $args['no_entries_text'] ),
 		esc_attr( (string) $args['no_entries_class'] ),
 		esc_html( (string) $args['button_text'] )

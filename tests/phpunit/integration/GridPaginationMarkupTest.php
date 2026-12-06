@@ -313,18 +313,20 @@ final class GridPaginationMarkupTest extends MaiIntegrationTestCase {
 		$this->assertStringContainsString( '<svg', (string) $tags->get_attribute( 'data-loading' ) );
 		$this->assertStringNotContainsString( 'animation', (string) $tags->get_attribute( 'data-loading' ), 'the stylesheet spins the spinner' );
 		$this->assertSame( '%d more entries loaded', $tags->get_attribute( 'data-loaded' ) );
+		$this->assertSame( '1 more entry loaded', $tags->get_attribute( 'data-loaded-one' ) );
 		$this->assertSame( 'No more entries to show', $tags->get_attribute( 'data-no-entries' ) );
 		$this->assertSame( 'mai-no-entries has-md-margin-top has-text-align-center', $tags->get_attribute( 'data-no-entries-class' ) );
 		$this->assertStringContainsString( '>Load More</a>', $html );
 
 		$this->assertSame( '', mai_get_grid_pagination_html( $this->args( [ 'pagination_type' => 'load-more', 'pagination_has_next' => false ] ) ), 'no link without a next page' );
 
-		add_filter( 'mai_load_more_args', static fn( array $args ): array => array_merge( $args, [ 'button_text' => 'More <b>posts</b>', 'loaded_text' => 'Loaded "%d"' ] ) );
+		add_filter( 'mai_load_more_args', static fn( array $args ): array => array_merge( $args, [ 'button_text' => 'More <b>posts</b>', 'loaded_text' => 'Loaded "%d"', 'loaded_text_one' => 'One <new>' ] ) );
 
 		$html = mai_get_load_more_html( 'https://example.org/?a=1', 'my-grid' );
 
 		$this->assertStringContainsString( '>More &lt;b&gt;posts&lt;/b&gt;</a>', $html, 'filtered and escaped' );
 		$this->assertStringContainsString( 'data-loaded="Loaded &quot;%d&quot;"', $html, 'loaded text filtered and escaped' );
+		$this->assertStringContainsString( 'data-loaded-one="One &lt;new&gt;"', $html, 'one entry text filtered and escaped' );
 		$this->assertStringContainsString( 'href="https://example.org/?a=1#my-grid"', $html );
 		$this->assertStringContainsString( 'rel="nofollow"', $html );
 		$this->assertStringNotContainsString( 'rel=', mai_get_load_more_html( 'https://example.org/page/2/', 'x', false ), 'archives leave rel off' );

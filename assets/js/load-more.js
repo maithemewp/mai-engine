@@ -67,8 +67,11 @@
 		var href   = link.href;
 		var wrap   = grid.querySelector( ':scope > .entries-wrap' );
 		var loaded = link.getAttribute( 'data-loaded' ) || '';
+		var one    = link.getAttribute( 'data-loaded-one' ) || loaded;
 		var live   = getLive( grid );
 		var follow = function() {
+			// Back can restore this page from the cache, so leave the link usable.
+			setLoading( link, false );
 			window.location.href = href;
 		};
 
@@ -148,7 +151,7 @@
 					added[ 0 ].focus();
 				}
 
-				live.textContent = loaded.replace( '%d', added.length );
+				live.textContent = ( 1 === added.length ? one : loaded ).replace( '%d', added.length );
 			} )
 			.catch( follow );
 	};
