@@ -88,6 +88,7 @@ add_filter( 'facetwp_pager_html', 'mai_facetwp_genesis_pager', 10, 2 );
  * Style pagination to look like Genesis.
  *
  * @since 0.2.0
+ * @since 2.43.0 Disabled Previous and Next at the ends.
  *
  * @link https://gist.github.com/JiveDig/b9810ba4c322d7757993159ed9ccb61f
  * @link https://halfelf.org/2017/facetwp-genesis-pagination/
@@ -109,6 +110,9 @@ function mai_facetwp_genesis_pager( $output, $params ) {
 
 		if ( 1 < $page ) {
 			$output .= sprintf( '<li class="pagination-previous"><a class="facetwp-page pagination-link button button-secondary button-small" data-page="%s">%s</a>&nbsp;</li>', ( $page - 1 ), esc_html__( 'Previous', 'mai-engine' ) );
+		} else {
+			// No facetwp-page class, so FacetWP's script never treats it as a page link.
+			$output .= sprintf( '<li class="pagination-previous"><span class="pagination-link button button-secondary button-small pagination-disabled" role="link" aria-disabled="true">%s</span>&nbsp;</li>', esc_html__( 'Previous', 'mai-engine' ) );
 		}
 		if ( 3 < $page ) {
 			$output .= '<li><a class="facetwp-page pagination-link button button-secondary button-small first-page" data-page="1"><span class="screen-reader-text">' . $go_to_page . '</span> 1</a>&nbsp;</li>';
@@ -134,6 +138,8 @@ function mai_facetwp_genesis_pager( $output, $params ) {
 		}
 		if ( $page < $total_pages ) {
 			$output .= sprintf( '<li class="pagination-next"><a class="facetwp-page pagination-link button button-secondary button-small" data-page="%s">%s</a>&nbsp;</li>', ( $page + 1 ), esc_html__( 'Next', 'mai-engine' ) );
+		} else {
+			$output .= sprintf( '<li class="pagination-next"><span class="pagination-link button button-secondary button-small pagination-disabled" role="link" aria-disabled="true">%s</span>&nbsp;</li>', esc_html__( 'Next', 'mai-engine' ) );
 		}
 	}
 

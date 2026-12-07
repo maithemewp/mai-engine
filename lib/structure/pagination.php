@@ -203,6 +203,7 @@ add_action( 'genesis_after_endwhile', 'mai_posts_nav', 9 );
  *
  * @since 1.0.0
  * @since 2.43.0 Type from mai_get_archive_posts_nav().
+ * @since 2.43.0 Disabled Previous and Next at the ends.
  *
  * @return void
  */
@@ -220,7 +221,88 @@ function mai_posts_nav() {
 	$type       = esc_html( mai_get_archive_posts_nav() );
 	$pagination = str_replace( ' alignleft', '', $pagination );
 	$pagination = str_replace( ' alignright', '', $pagination );
-	echo mai_get_posts_nav_with_classes( $pagination, $type );
+	$pagination = mai_get_posts_nav_with_classes( $pagination, $type );
+	echo mai_add_disabled_posts_nav( $pagination, $type, max( 1, (int) get_query_var( 'paged' ) ), (int) $GLOBALS['wp_query']->max_num_pages );
+}
+
+/**
+ * Adds a disabled Previous or Next control to archive pagination where there is no page to link to.
+ *
+ * Genesis has no hook to add items to its pagination, so the controls go into the buffered
+ * markup. Only inside the Mai wrap: on a FacetWP archive the FacetWP pager's own list sits in
+ * front of it in the same buffer, and that list is left alone.
+ *
+ * @since 2.43.0
+ *
+ * @access private
+ *
+ * @param string $html The archive pagination markup.
+ * @param string $type The pagination type, numeric or prev-next.
+ * @param int    $page The current page.
+ * @param int    $max  The number of pages.
+ *
+ * @return string
+ */
+function mai_add_disabled_posts_nav( string $html, string $type, int $page, int $max ): string {
+	if ( $max <= 1 || ! in_array( $type, [ 'numeric', 'prev-next' ], true ) ) {
+		return $html;
+	}
+
+	$class = strpos( $html, 'archive-pagination-wrap' );
+
+	if ( false === $class ) {
+		return $html;
+	}
+
+	// The end of the wrap's opening tag. Everything searched from here on is inside the Mai wrap.
+	$end = strpos( $html, '>', $class );
+
+	if ( false === $end ) {
+		return $html;
+	}
+
+	$start = $end + 1;
+
+	if ( 'numeric' === $type ) {
+		$ul_open = strpos( $html, '<ul', $start );
+		$ul_end  = false === $ul_open ? false : strpos( $html, '>', $ul_open );
+		$ul_stop = false === $ul_end ? false : strpos( $html, '</ul>', $ul_end );
+
+		if ( false === $ul_stop ) {
+			return $html;
+		}
+
+		$list = substr( $html, $ul_end + 1, $ul_stop - $ul_end - 1 );
+
+		// Next first, so the position for Previous still holds.
+		if ( $page >= $max && ! mai_has_string( 'pagination-next', $list ) ) {
+			$html = substr_replace( $html, mai_get_pagination_disabled_html( 'next', $type, 'li' ), $ul_stop, 0 );
+		}
+
+		if ( $page <= 1 && ! mai_has_string( 'pagination-previous', $list ) ) {
+			$html = substr_replace( $html, mai_get_pagination_disabled_html( 'previous', $type, 'li' ), $ul_end + 1, 0 );
+		}
+
+		return $html;
+	}
+
+	$inside = substr( $html, $start );
+
+	if ( $page >= $max && ! mai_has_string( 'pagination-next', $inside ) ) {
+		// The Previous div only holds a link, so its first closer is its own.
+		$previous = strpos( $html, '<div class="pagination-previous', $start );
+		$closer   = false === $previous ? false : strpos( $html, '</div>', $previous );
+
+		if ( false !== $closer ) {
+			$html = substr_replace( $html, mai_get_pagination_disabled_html( 'next', $type, 'div' ), $closer + strlen( '</div>' ), 0 );
+		}
+	}
+
+	if ( $page <= 1 && ! mai_has_string( 'pagination-previous', $inside ) ) {
+		$html = substr_replace( $html, mai_get_pagination_disabled_html( 'previous', $type, 'div' ), $start, 0 );
+	}
+
+	return $html;
 }
 
 /**
