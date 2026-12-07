@@ -22,6 +22,19 @@
 	line-height: 0;
 }
 
+// A grid swapping to another page fades its entries until the new page is in.
+[data-mai-swap] > .entries-wrap {
+	transition: opacity 0.2s ease;
+}
+
+[data-mai-swap][aria-busy="true"] {
+	cursor: progress;
+
+	> .entries-wrap {
+		opacity: 0.5;
+	}
+}
+
 @keyframes mai-load-more-spin {
 	to {
 		transform: rotate(360deg);
