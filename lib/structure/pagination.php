@@ -228,9 +228,11 @@ function mai_posts_nav() {
 /**
  * Adds a disabled Previous or Next control to archive pagination where there is no page to link to.
  *
- * Genesis has no hook to add items to its pagination, so the controls go into the buffered
- * markup. Only inside the Mai wrap: on a FacetWP archive the FacetWP pager's own list sits in
- * front of it in the same buffer, and that list is left alone.
+ * Genesis builds this markup as a string, so the controls are spliced into the buffered
+ * output. The controls are only added inside the Mai wrap. On a FacetWP archive the FacetWP
+ * pager's own list sits in front of it in the same buffer, and that list is left alone.
+ * Returns the markup unchanged for one page, for other types, or when the expected markup
+ * is not found.
  *
  * @since 2.43.0
  *
@@ -248,14 +250,14 @@ function mai_add_disabled_posts_nav( string $html, string $type, int $page, int 
 		return $html;
 	}
 
-	$class = strpos( $html, 'archive-pagination-wrap' );
+	$wrap_pos = strpos( $html, 'archive-pagination-wrap' );
 
-	if ( false === $class ) {
+	if ( false === $wrap_pos ) {
 		return $html;
 	}
 
 	// The end of the wrap's opening tag. Everything searched from here on is inside the Mai wrap.
-	$end = strpos( $html, '>', $class );
+	$end = strpos( $html, '>', $wrap_pos );
 
 	if ( false === $end ) {
 		return $html;
@@ -274,7 +276,7 @@ function mai_add_disabled_posts_nav( string $html, string $type, int $page, int 
 
 		$list = substr( $html, $ul_end + 1, $ul_stop - $ul_end - 1 );
 
-		// Next first, so the position for Previous still holds.
+		// Insert Next first. Previous goes earlier in the string, so inserting it last keeps Next's position valid.
 		if ( $page >= $max && ! mai_has_string( 'pagination-next', $list ) ) {
 			$html = substr_replace( $html, mai_get_pagination_disabled_html( 'next', $type, 'li' ), $ul_stop, 0 );
 		}
@@ -288,8 +290,13 @@ function mai_add_disabled_posts_nav( string $html, string $type, int $page, int 
 
 	$inside = substr( $html, $start );
 
+	// A list means Genesis rendered numeric markup, because another filter changed posts_nav.
+	if ( mai_has_string( '<ul', $inside ) ) {
+		return $html;
+	}
+
 	if ( $page >= $max && ! mai_has_string( 'pagination-next', $inside ) ) {
-		// The Previous div only holds a link, so its first closer is its own.
+		// Genesis's Previous div holds only a link, so the first closing div after it is its own.
 		$previous = strpos( $html, '<div class="pagination-previous', $start );
 		$closer   = false === $previous ? false : strpos( $html, '</div>', $previous );
 
@@ -391,9 +398,9 @@ function mai_get_pagination_link_classes( bool $active, string $type ): string {
  *
  * @since 2.43.0
  *
- * @param string $side previous or next.
+ * @param string $side Which control: 'previous' or 'next'.
  *
- * @return string
+ * @return string The label text.
  */
 function mai_get_pagination_label( string $side ): string {
 	if ( 'previous' === $side ) {
@@ -411,11 +418,11 @@ function mai_get_pagination_label( string $side ): string {
  *
  * @since 2.43.0
  *
- * @param string $side previous or next.
+ * @param string $side Which control: 'previous' or 'next'.
  * @param string $type The pagination type, numeric or prev-next.
  * @param string $tag  The wrapping tag, li or div.
  *
- * @return string
+ * @return string The disabled control markup.
  */
 function mai_get_pagination_disabled_html( string $side, string $type, string $tag ): string {
 	// pagination-disabled stays outside the filter, so the disabled style can never be filtered away.
@@ -437,7 +444,8 @@ function mai_get_pagination_disabled_html( string $side, string $type, string $t
  * Numeric and Previous / Next copy the archive markup Genesis builds
  * (genesis_numeric_posts_nav() and genesis_prev_next_posts_nav()) with the Mai wrap and
  * button classes, so archive pagination styles apply. Every link is nofollow and jumps to
- * the grid. Previous and Next always show, as a disabled control where there is no page.
+ * the grid. On Numeric and Previous / Next, Previous and Next both show once there is more
+ * than one page, as a disabled control where there is no page to link to.
  * In the editor preview the links stay out of the tab order.
  *
  * @since 2.43.0

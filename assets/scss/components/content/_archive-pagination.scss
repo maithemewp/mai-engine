@@ -61,7 +61,8 @@
 	content: "";
 }
 
-.archive-pagination .pagination-disabled {
+.archive-pagination .pagination-disabled,
+.facetwp-pager .pagination-disabled {
 	--button-opacity: 0.5;
 	--button-cursor: default;
 

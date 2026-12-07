@@ -156,6 +156,13 @@ final class ArchivePaginationDisabledTest extends MaiIntegrationTestCase {
 		$this->assertSame( '', mai_add_disabled_posts_nav( '', 'numeric', 1, 3 ) );
 	}
 
+	public function test_prev_next_type_with_numeric_markup_unchanged(): void {
+		// Another filter switched Genesis to numeric, so the Mai wrap holds a list, not prev-next divs.
+		$numeric = $this->numeric( 1 );
+
+		$this->assertSame( $numeric, mai_add_disabled_posts_nav( $numeric, 'prev-next', 1, 3 ) );
+	}
+
 	public function test_facetwp_pager_in_front_is_untouched(): void {
 		// mai_facetwp_archive_pagination() puts the pager in front of the Mai wrap, inside the same element.
 		$mai     = $this->numeric( 1 );
@@ -186,6 +193,19 @@ final class ArchivePaginationDisabledTest extends MaiIntegrationTestCase {
 		$this->assertSame( substr( $prev_next, 0, $split + strlen( self::FACETWP_PAGER ) ), substr( $out, 0, $split + strlen( self::FACETWP_PAGER ) ) );
 		$this->assertSame( 'pagination-next', end( $items )[0] );
 		$this->assertDisabled( end( $items )[1], 'Next', 'prev-next' );
+
+		// Prev-next page 1 with the pager in front: the pager's list and its Previous link stay as they are.
+		$mai       = $this->prev_next( 1 );
+		$prev_next = substr( $mai, 0, $split ) . self::FACETWP_PAGER . substr( $mai, $split );
+		$out       = mai_add_disabled_posts_nav( $prev_next, 'prev-next', 1, 3 );
+		$items     = $this->wrap_items( $out, 'div' );
+
+		$this->assertSame( substr( $prev_next, 0, $split + strlen( self::FACETWP_PAGER ) ), substr( $out, 0, $split + strlen( self::FACETWP_PAGER ) ) );
+		$this->assertSame( 1, substr_count( $out, 'pagination-disabled' ) );
+		$this->assertSame( 'pagination-previous', $items[0][0] );
+		$this->assertDisabled( $items[0][1], 'Previous', 'prev-next' );
+		$this->assertSame( 'pagination-next', $items[1][0] );
+		$this->assertStringContainsString( '<a ', $items[1][1] );
 	}
 
 	// ---- FacetWP ----
@@ -213,6 +233,12 @@ final class ArchivePaginationDisabledTest extends MaiIntegrationTestCase {
 				$this->assertNull( $tags->get_attribute( 'data-page' ) );
 			}
 		}
+
+		// A middle page links both ways, with nothing disabled.
+		$middle = mai_facetwp_genesis_pager( '', [ 'page' => 2, 'total_pages' => 3 ] );
+		$this->assertStringNotContainsString( 'aria-disabled', $middle );
+		$this->assertStringContainsString( '<li class="pagination-previous"><a class="facetwp-page', $middle );
+		$this->assertStringContainsString( '<li class="pagination-next"><a class="facetwp-page', $middle );
 
 		$single = mai_facetwp_genesis_pager( '', [ 'page' => 1, 'total_pages' => 1 ] );
 		$this->assertStringNotContainsString( 'aria-disabled', $single );

@@ -394,9 +394,10 @@ final class GridPaginationMarkupTest extends MaiIntegrationTestCase {
 		$this->assertSame( 'Previous', $disabled[0]['text'] );
 		$this->assertSame( 'pagination-link button button-small button-secondary pagination-disabled', $disabled[0]['class'] );
 		$this->assertStringContainsString( '<li class="pagination-previous"><span ', $html, 'the span sits right inside the li' );
+		$this->assertStringContainsString( '<ul><li class="pagination-previous"><span', $html, 'the disabled Previous is the first item in the list' );
 		$this->assertStringContainsString( "</span></li>\n", $html, 'followed by a newline like the other items' );
 
-		// The live Next link is still an a.
+		// The Next link is still an a.
 		$tags = new WP_HTML_Tag_Processor( $html );
 
 		while ( $tags->next_tag( 'LI' ) ) {
@@ -419,13 +420,14 @@ final class GridPaginationMarkupTest extends MaiIntegrationTestCase {
 		$this->assertSame( 'LI', $disabled[0]['parent'] );
 		$this->assertSame( 'pagination-next', $disabled[0]['parent_class'] );
 		$this->assertSame( 'Next', $disabled[0]['text'] );
+		$this->assertMatchesRegularExpression( '#<li class="pagination-next"><span [^>]*>Next</span></li>\n</ul>#', $html, 'the disabled Next is the last item in the list' );
 
 		$tags = new WP_HTML_Tag_Processor( $html );
 
 		$this->assertTrue( $tags->next_tag( 'LI' ) );
 		$this->assertTrue( $tags->has_class( 'pagination-previous' ) );
 		$this->assertTrue( $tags->next_tag() );
-		$this->assertSame( 'A', $tags->get_tag(), 'Previous is a live link' );
+		$this->assertSame( 'A', $tags->get_tag(), 'Previous is a link' );
 		$this->assertStringContainsString( $this->page_arg() . '=3', (string) $tags->get_attribute( 'href' ) );
 	}
 
@@ -461,8 +463,45 @@ final class GridPaginationMarkupTest extends MaiIntegrationTestCase {
 
 		$links = $this->links( $html );
 
-		$this->assertCount( 1, $links, 'a live Next' );
+		$this->assertCount( 1, $links, 'a linked Next' );
 		$this->assertStringContainsString( $this->page_arg() . '=2', $links[0]['href'] );
+	}
+
+	public function test_numeric_without_count_last_page_and_single_page(): void {
+		$html     = mai_get_grid_pagination_html( $this->args( [ 'pagination_total' => 0, 'pagination_page' => 3, 'pagination_has_next' => false ] ) );
+		$disabled = $this->disabled( $html );
+
+		$this->assertStringContainsString( 'archive-pagination-prev-next', $html );
+		$this->assertCount( 1, $disabled );
+		$this->assertSame( 'DIV', $disabled[0]['parent'] );
+		$this->assertSame( 'pagination-next', $disabled[0]['parent_class'] );
+
+		$links = $this->links( $html );
+
+		$this->assertCount( 1, $links, 'only Previous links' );
+		$this->assertStringContainsString( $this->page_arg() . '=2', $links[0]['href'] );
+
+		$this->assertSame( '', mai_get_grid_pagination_html( $this->args( [ 'pagination_total' => 0, 'pagination_has_next' => false ] ) ), 'page 1 with no next' );
+	}
+
+	public function test_middle_pages_have_no_disabled_control(): void {
+		$this->assertCount( 0, $this->disabled( mai_get_grid_pagination_html( $this->args( [ 'pagination_page' => 2 ] ) ) ), 'numeric page 2 of 4' );
+		$this->assertCount( 0, $this->disabled( mai_get_grid_pagination_html( $this->args( [ 'pagination_type' => 'prev-next', 'pagination_page' => 2 ] ) ) ), 'prev-next page 2 with a next page' );
+	}
+
+	public function test_numeric_at_the_max_page_ceiling_has_disabled_next(): void {
+		add_filter( 'mai_grid_max_page', static fn(): int => 3 );
+
+		$html     = mai_get_grid_pagination_html( $this->args( [ 'pagination_total' => 10, 'pagination_page' => 3 ] ) );
+		$disabled = $this->disabled( $html );
+
+		$this->assertCount( 1, $disabled );
+		$this->assertSame( 'LI', $disabled[0]['parent'] );
+		$this->assertSame( 'pagination-next', $disabled[0]['parent_class'] );
+
+		foreach ( $this->links( $html ) as $link ) {
+			$this->assertStringNotContainsString( $this->page_arg() . '=4', $link['href'], 'no link above the ceiling' );
+		}
 	}
 
 	public function test_single_page_still_renders_nothing(): void {
@@ -518,7 +557,7 @@ final class GridPaginationMarkupTest extends MaiIntegrationTestCase {
 
 		$this->assertCount( 1, $disabled );
 		$this->assertSame( 'pagination-next', $disabled[0]['parent_class'] );
-		$this->assertDoesNotMatchRegularExpression( '#<li class="pagination-next"><a #', $html, 'no live Next link' );
+		$this->assertDoesNotMatchRegularExpression( '#<li class="pagination-next"><a #', $html, 'no linked Next' );
 	}
 
 	public function test_preview_leaves_disabled_span_alone(): void {
