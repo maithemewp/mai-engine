@@ -119,6 +119,10 @@ New tests:
 - `role="link"` with `aria-disabled="true"`, announced as an unavailable link.
 - Half opacity, as in the mock-up, with no hover change.
 
+## Page-number count (found in the build checks)
+
+Numeric pagination, grids and archives alike, shows the current page with up to two pages either side, plus the first and last page (Genesis `genesis_numeric_posts_nav()`, copied by the grid builder). Pages near the ends show fewer numbers than middle pages: on 8 pages, page 1 shows `1 2 3 … 8` and page 4 shows `1 2 3 4 5 6 … 8`. In a theme with narrower buttons, a middle page can wrap to a second row at 390 wide while page 1 and the last page fit one (measured 77 / 106 / 77 px on an archive). Always showing Previous and Next removes the jump they caused; it does not make every page the same width. Mike chose on 2026-12-07 to ship this as it is and shorten the changelog line. Showing the same number of page slots on every page is a separate idea in `TODO.md`.
+
 ## Release
 
-Ships in 2.43.0 with grid pagination, in the first beta. One `CHANGES.md` line in the 2.43.0 section: `Changed: Pagination always shows Previous and Next, greyed out when there is no page to go to, so the bar keeps its shape from page to page.`
+Ships in 2.43.0 with grid pagination, in the first beta. One `CHANGES.md` line in the 2.43.0 section: `Changed: Pagination always shows Previous and Next, greyed out when there is no page to go to.` (Shortened 2026-12-07: see "Page-number count" above.)
