@@ -10,7 +10,7 @@ use WP_HTML_Tag_Processor;
 
 /**
  * The markup of a paginated grid: the .entries attributes, the page links, the Load More link,
- * where the entry index starts and noindex on page 2 and later.
+ * where the entry index starts, and that grid pages leave robots alone.
  *
  * The integration harness cannot run mai_do_entries_open(), mai_do_entries_close() or the real
  * Mai_Entry (no Genesis), so these tests assert on the pure builders those call.
@@ -493,25 +493,19 @@ final class GridPaginationMarkupTest extends MaiIntegrationTestCase {
 		mai_get_index( $context, true );
 	}
 
-	public function test_noindex_on_page_2_only(): void {
-		$arg = $this->page_arg();
+	/**
+	 * Grid pages leave robots to WordPress and the SEO plugin: a grid page arg adds nothing.
+	 */
+	public function test_grid_pages_leave_robots_alone(): void {
+		$_GET = [];
+		$base = apply_filters( 'wp_robots', [] );
 
-		$_GET = [ $arg => '2' ];
-		$this->assertTrue( apply_filters( 'wp_robots', [] )['noindex'] ?? false, 'page 2' );
+		$_GET = [ $this->page_arg() => '2' ];
+		$this->assertSame( $base, apply_filters( 'wp_robots', [] ), 'page 2' );
 
 		$_GET = [ mai_get_grid_page_arg( self::KEY . '-2' ) => '5' ];
-		$this->assertTrue( apply_filters( 'wp_robots', [] )['noindex'] ?? false, 'a suffixed key' );
-
-		$_GET = [ $arg => '1' ];
-		$this->assertArrayNotHasKey( 'noindex', apply_filters( 'wp_robots', [] ), 'page 1' );
+		$this->assertSame( $base, apply_filters( 'wp_robots', [] ), 'a suffixed key' );
 
 		$_GET = [];
-		$this->assertArrayNotHasKey( 'noindex', apply_filters( 'wp_robots', [] ), 'no arg' );
-
-		$_GET = [ 'mai-grid-nothex00-page' => '2', 'mai-grid-abcd123-page' => '2' ];
-		$this->assertArrayNotHasKey( 'noindex', apply_filters( 'wp_robots', [] ), 'not a grid key' );
-
-		$_GET = [ $arg => [ '2' ] ];
-		$this->assertArrayNotHasKey( 'noindex', apply_filters( 'wp_robots', [] ), 'an array value' );
 	}
 }

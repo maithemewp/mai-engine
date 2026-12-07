@@ -3,7 +3,7 @@ Updated: 2026-12-06 by Claude
 
 ## Now
 - **Both grid pagination plans are built on branch `grid-pagination`** (from `develop` `922c55baa`), committed locally, not pushed. Spec `docs/specs/2026-12-06-grid-pagination.md`, plans `docs/plans/2026-12-06-grid-pagination.md` and `docs/plans/2026-12-06-grid-pagination-swap.md`. Build ledgers and task reports (git-ignored, local only) in `.superpowers/sdd/`.
-- Plan one (Numeric, Previous / Next and Load More with real page URLs, nofollow, noindex on page 2 and later) and plan two (grid Numeric and Previous / Next swap pages in place) were each reviewed per task and with `/pr-review-toolkit:review-pr`, and the confirmed fixes are committed.
+- Plan one (Numeric, Previous / Next and Load More with real page URLs and nofollow page links) and plan two (grid Numeric and Previous / Next swap pages in place) were each reviewed per task and with `/pr-review-toolkit:review-pr`, and the confirmed fixes are committed.
 - Page swaps: `mai_grid_swaps_pages()` marks grids (`data-mai-swap`), `mai_grid_needs_script()` decides the enqueue, `mai_grid_pagination_reload` keeps full reloads, `mai_load_more_args` has a `page_loaded_text` arg for the announcement. A click fetches the current URL with only that grid's page changed and pushes the URL built when the swap finishes. Back and Forward cancel any pending swap; a failed Back fetch reloads. Archives keep full reloads. Script `assets/js/min/load-more.min.js` is 1985 bytes gzipped (`gzip -c | wc -c`, limit 2048).
 - Browser checks on local-site-a: every plan check passes, plus race checks for Back during a pending click and two grids clicked quickly.
 - `CHANGES.md` has a `2.43.0 (TBD)` section. The plugin version is unchanged.
@@ -12,7 +12,7 @@ Updated: 2026-12-06 by Claude
 ## Next
 1. Mike reviews the branch. Nothing is pushed until he has.
 2. Mike decides on the grid focus ring. Today a focused grid shows the theme's faint 1px grey outline.
-3. Before release, check noindex on a local site with Rank Math active (Yoast is checked), and archive Load More on a post type archive Genesis renders itself (falls back to Numeric by design, not seen on a page yet).
+3. Before release, check archive Load More on a post type archive Genesis renders itself (falls back to Numeric by design, not seen on a page yet).
 4. Merge into `develop` on his yes. The release that carries it is his call (expected 2.43.0).
 5. After the release: mai-reactions and mai-collections add their `should_count` callbacks; the Mai Load More sweep (delete the plugin, purge page caches and CDN, check child themes for `button.mai-load-more`, archive the repo).
 
@@ -31,7 +31,6 @@ Updated: 2026-12-06 by Claude
   - Full page, Redis off: Load More page 1 1089 ms, page 2 1093 ms; Numeric page 1 1119 ms, page 2 1108 ms; a page with no grid 1075 ms.
   - Full page, Redis on: Load More 2604 / 2650 ms, Numeric 2613 / 2611 ms, no grid 2347 ms. The local Redis setup is slower and noisy for every page, grid or not.
   - Grid query alone, caches off: today's query (12 rows) 0.18 to 0.20 ms of SQL; Load More (13 rows) 0.16 to 0.20 ms, page 2 the same. Numeric adds `SQL_CALC_FOUND_ROWS`: 22 ms of SQL, about 24 ms for `get_query()` on page 1 and 2.
-- noindex with Yoast active: `noindex, follow` on `?mai-grid-{key}-page=2`; page 1 keeps Yoast's normal index robots.
 
 ## Gotchas
 - The integration harness cannot run `Mai_Grid::render()`: `entries.php`, `genesis_markup()` and the real `mai_do_entry()` are not loaded (`plugin-loader.php`). Test grids through `get_query()` and pure builders; check markup on a local site.

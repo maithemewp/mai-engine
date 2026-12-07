@@ -234,8 +234,7 @@ final class ArchiveLoadMoreTest extends MaiIntegrationTestCase {
 	}
 
 	/**
-	 * Page 2 of an archive gets the same robots directives as before grid pagination, with
-	 * Numeric and with Load More forced on: the grid page robots filter changes nothing there.
+	 * Page 2 of an archive gets no noindex, with Numeric and with Load More forced on.
 	 */
 	public function test_paged_archive_keeps_its_robots(): void {
 		self::factory()->post->create_many( 7 );
@@ -246,19 +245,10 @@ final class ArchiveLoadMoreTest extends MaiIntegrationTestCase {
 		$this->assertTrue( is_paged(), 'an archive on page 2' );
 		$this->assertSame( 2, (int) get_query_var( 'paged' ) );
 
-		$without = static function (): array {
-			remove_filter( 'wp_robots', 'mai_grid_page_robots' );
-			$robots = apply_filters( 'wp_robots', [] );
-			add_filter( 'wp_robots', 'mai_grid_page_robots' );
-
-			return $robots;
-		};
-
 		foreach ( [ 'paged in the URL' => $_GET, 'empty $_GET' => [] ] as $label => $get ) {
 			$_GET = $get;
 
 			$this->assertArrayNotHasKey( 'noindex', apply_filters( 'wp_robots', [] ), "numeric, {$label}" );
-			$this->assertSame( $without(), apply_filters( 'wp_robots', [] ), "numeric, {$label}: the same as without the grid filter" );
 		}
 
 		// Load More on this archive, as the Customizer setting or the filter turns it on.
@@ -271,7 +261,6 @@ final class ArchiveLoadMoreTest extends MaiIntegrationTestCase {
 			$_GET = $get;
 
 			$this->assertArrayNotHasKey( 'noindex', apply_filters( 'wp_robots', [] ), "load more, {$label}" );
-			$this->assertSame( $without(), apply_filters( 'wp_robots', [] ), "load more, {$label}: the same as without the grid filter" );
 		}
 
 		$_GET = [];

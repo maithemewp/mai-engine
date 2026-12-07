@@ -49,7 +49,7 @@ Read from WordPress 7.1.5.
 
 1. **Grid ID: a hash of the grid's settings.** Mike delegated this one. The render counter `mai_get_index( 'entries' )` was rejected because it shifts when an earlier grid renders only for some visitors. Core's way (save an ID on the next editor save) was rejected because most saved grids would never get one. The first draft used ACF's block ID, which turned out wrong on two counts, found by the Mai Load More session and confirmed in the code: ACF forces a `block_` prefix onto the ID before the render callback sees it (`acf_render_block()` calls `acf_prepare_block()`, `vendor/wpengine/advanced-custom-fields-pro/pro/blocks.php:884`), and `acf_get_block_id()` returns a saved `id` attribute as is when old content has one (`pro/blocks.php:2047`), so copy-pasted ACF 5 era blocks share it. The engine hashes the settings itself instead (below).
 2. **Load More moves into the engine.** Mai Load More is removed or converted on the sites that run it in one sweep, then archived.
-3. **Paged grid URLs are invisible to search engines.** "Pretend the extra pages don't exist." Page links and the Load More link carry `rel="nofollow"`, and a request carrying a grid page arg of 2 or more gets `noindex`. Canonicals and sitemaps are left alone.
+3. **Paged grid URLs are invisible to search engines.** "Pretend the extra pages don't exist." Page links and the Load More link carry `rel="nofollow"`. Canonicals and sitemaps are left alone. (Changed 2026-12-07: page 2 and later no longer get `noindex`. Mike judged it too aggressive; indexing is the SEO plugin's call.)
 4. **Pagination sits inside the grid.** The grid's Margin Bottom setting applies below the pagination, not below the entries.
 5. **"Never count" filters are `mai_post_grid_should_count` and `mai_term_grid_should_count`.** `count_total` stays free for a future filter on the number itself.
 6. **Phases 1 and 2 are one plan and one release.** The sweep then deletes Mai Load More from every site at once, closing its admin-ajax endpoint everywhere with no long overlap.
@@ -74,7 +74,7 @@ This is a hard requirement from Mike. The 2.40 to 2.42 grid cache work (result c
 
 - The grid key is the first 8 hex characters of an md5 of the args passed to `Mai_Grid`'s constructor, with keys sorted recursively and `preview` left out. It is taken before sanitizing and before the `mai_grid_args` filter, so a filter that adds per-viewer or per-request values cannot change the key between page 1 and page 2.
 - Block grids and grids built in PHP (`mai_do_post_grid()`, `mai_do_term_grid()`, used by at least one client plugin) get their key the same way. ACF's block ID is not used.
-- The key is always 8 hex characters, which the noindex pattern relies on.
+- The key is always 8 hex characters.
 - Two grids in one request with the same key get `-2`, `-3` added in render order, tracked in a static registry for the request.
 - The page arg is `mai-grid-{key}-page`, for example `?mai-grid-3f9a1c2b-page=2` or `?mai-grid-3f9a1c2b-2-page=2`. It follows core's `query-{id}-page` pattern.
 - The page number is `absint()` of that arg. Anything below 2 is page 1, and page 1 links carry no arg.
@@ -153,7 +153,7 @@ Added 2026-12-06 after the first build. Mai Post Grid and Mai Term Grid only.
 - Scripts inside swapped entries do not run, the same as Load More. Analytics see no new pageview.
 - **Keeping full reloads.** `mai_grid_pagination_reload` (filter, default `false`, receives the grid args) returning true leaves that grid's links as normal links, for sites that need a pageview and fresh ads per page. No UI setting.
 - The script loads on pages with a swapping grid as well as on pages with Load More. A page with only reloading grids, or only archives, loads no script.
-- Search engines: unchanged. Links keep `rel="nofollow"` and page 2 and later keep `noindex`.
+- Search engines: unchanged. Links keep `rel="nofollow"`.
 - Editor preview: unchanged, links stay inert.
 
 ### Script performance
@@ -171,7 +171,7 @@ Mike's requirement: the Load More script must never block rendering or slow the 
 
 ### Search engines
 
-- `wp_robots` adds `noindex` when the request carries any arg matching `mai-grid-{8 hex}(-{n})?-page` with a value of 2 or more.
+- The engine adds no robots directives. Whether a grid page URL is indexed is up to WordPress and the site's SEO plugin, the same as core's Query Loop pages and FacetWP filter URLs. Mike removed the `noindex` filter on 2026-12-07 as too aggressive.
 - All page links and the Load More link carry `rel="nofollow"`.
 - Canonicals and sitemaps are untouched.
 

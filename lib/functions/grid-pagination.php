@@ -525,28 +525,3 @@ function mai_enqueue_load_more_assets(): void {
 	wp_enqueue_script( $handle );
 	wp_enqueue_style( $handle );
 }
-
-add_filter( 'wp_robots', 'mai_grid_page_robots' );
-/**
- * Keeps page 2 and later of a paginated grid out of search results.
- *
- * @since 2.43.0
- *
- * @param array $robots The robots directives.
- *
- * @return array
- */
-function mai_grid_page_robots( array $robots ): array {
-	foreach ( $_GET as $name => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( ! is_scalar( $value ) || ! preg_match( '/^mai-grid-[a-f0-9]{8}(?:-\d+)?-page$/', (string) $name ) ) {
-			continue;
-		}
-
-		if ( absint( $value ) >= 2 ) {
-			$robots['noindex'] = true;
-			break;
-		}
-	}
-
-	return $robots;
-}
