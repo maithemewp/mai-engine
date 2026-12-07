@@ -111,7 +111,7 @@ New tests:
 - The page swap still works from every page, and the disabled control never fetches.
 - The editor preview shows the greyed controls.
 
-## Calls made without Mike (check these)
+## Calls made without Mike (confirmed 2026-12-07)
 
 - FacetWP pagination gets the disabled controls too, so faceted archives match.
 - WooCommerce pagination is left alone.

@@ -225,7 +225,7 @@ The first release that includes phases 1 and 2, expected to be 2.43.0 since this
 - How the script is built and enqueued, following the engine's existing asset pipeline.
 - Test layout, following the existing unit and integration suites.
 
-## Calls made without Mike (check these)
+## Calls made without Mike (confirmed 2026-12-07)
 
 - The Pagination field is hidden for hand-picked lists and ignored for show-all.
 - The tiebreaker applies to counting grids too.
@@ -234,7 +234,7 @@ The first release that includes phases 1 and 2, expected to be 2.43.0 since this
 - Page links keep every other query arg, so two paginated grids on a page page independently.
 - Archive Load More falls back to normal pagination when FacetWP drives the archive.
 - The Load More script loads deferred in the footer, only where Load More is used, with no work at page load beyond one click listener.
-- No pushState for Load More, so the back button goes to the page as first loaded. (Grid Numeric and Previous / Next do push the URL; Mike decided that.)
+- No pushState for Load More, so the back button goes to the page as first loaded. Mike decided this on 2026-12-07, as he did the URL push for grid Numeric and Previous / Next.
 - The engine answers the old admin-ajax actions with an error until the stubs are removed.
 - The grid gets an `id` (`mai-grid-{key}`) when it has no anchor.
 - The grid key hashes the constructor args itself instead of using ACF's block ID.
