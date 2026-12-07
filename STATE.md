@@ -2,10 +2,10 @@
 Updated: 2026-12-07 by Claude
 
 ## Now
-- **Grid pagination and disabled Previous / Next are on `develop`, local only, waiting for Mike's review.** `develop` is 41 commits ahead of `origin/develop` and nothing is pushed. The old `grid-pagination` branch is fully merged into `develop`; work continues on `develop`.
+- **Grid pagination and disabled Previous / Next are on `develop`, local only, waiting for Mike's review.** `develop` is 43 commits ahead of `origin/develop` and nothing is pushed. The old `grid-pagination` branch is fully merged into `develop`; work continues on `develop`.
 - Grid pagination (Numeric, Previous / Next and Load More with real page URLs, grid page swaps in place): spec `docs/specs/2026-12-06-grid-pagination.md`, plans `docs/plans/2026-12-06-grid-pagination.md` and `docs/plans/2026-12-06-grid-pagination-swap.md`. Reviewed per task and with `/pr-review-toolkit:review-pr`.
-- Disabled Previous / Next: spec `docs/specs/2026-12-07-pagination-disabled-prev-next.md`, plan `docs/plans/2026-12-07-pagination-disabled-prev-next.md`. Grids, archives and the FacetWP pager always print Previous and Next; at the ends they are a `span.pagination-disabled` with `role="link"` and `aria-disabled="true"`, styled at half opacity with no hover in `_archive-pagination.scss`.
-- Browser checks on local-site-a for disabled Previous / Next all pass: equal pagination height on page 1, a middle page and the last page at 390 and 1280 wide for grids and archives on two Mai themes, opacity 0.5, no hover change, Tab skips it, the accessibility tree shows a disabled link, swaps and Back work, a disabled click makes no request, the editor preview greys only the disabled control.
+- Disabled Previous / Next: spec `docs/specs/2026-12-07-pagination-disabled-prev-next.md`, plan `docs/plans/2026-12-07-pagination-disabled-prev-next.md`. Grids, archives and the FacetWP pager always print Previous and Next; at the ends they are a `span.pagination-disabled` with `role="link"` and `aria-disabled="true"`, styled at half opacity with no hover in `_archive-pagination.scss` (inside `.archive-pagination` and `.facetwp-pager`, so a FacetWP shortcode pager under a grid greys too). Reviewed per task and with `/pr-review-toolkit:review-pr`; its fixes are committed.
+- Browser checks on local-site-a for disabled Previous / Next: equal pagination height on page 1, a middle page and the last page at 390 and 1280 wide for grids on two Mai themes and a client child theme, and for archives on two Mai themes. One miss: archive Numeric in the client child theme at 390 wide is 77 / 106 / 77 px (see Blocked). Archive Previous / Next was measured on one Mai theme only. Also checked: opacity 0.5, no hover change, Tab skips it, the accessibility tree shows a disabled link, swaps and Back work, a disabled click makes no request, the editor preview greys only the disabled control.
 - `CHANGES.md` has a `2.43.0 (TBD)` section. The plugin version is unchanged.
 - **2.42.0-beta.2 is out (2026-11-24):** `develop` and `beta` on GitHub at `8fd30a48f`.
 
@@ -18,12 +18,13 @@ Updated: 2026-12-07 by Claude
 
 ## Blocked / waiting on
 - Mike's review of `develop`, the "Calls made without Mike" lists in both specs.
+- Mike's call on the archive height miss: in a child theme with narrower type, Genesis Numeric fits page 1 and the last page on one row at 390 wide but wraps the middle page (more page numbers). Not caused by the disabled controls. Accept it, or soften the CHANGES line and spec ("keeps its shape").
 - mai-performance-media needs a change (not made, out of scope): with a grid's Image Loading set to Eager, a direct visit to grid page 2 still gets eager images and can get `fetchpriority="high"`. It restarts its count on every `.entries` open (`class-mai-entry-loading.php:68-74`, `:154-160`) and its marker overrides the engine's `loading="lazy"` (`class-loading-attributes.php:762-763`). Suggested: in `MaiEntryLoading::get_loading()` return `lazy` when the entry args carry `pagination_page` above 1.
 - Test content left on local-site-a: posts 467 to 476, pages 477 to 484.
 - Hindsight is off on purpose (`"disabled": true` in `~/.agents/hindsight/coding-agent.json`).
 
 ## Verify
-- `composer test-unit` (307, 11 skipped), then `composer test-integration -- --order-by=random` (926).
+- `composer test-unit` (307, 11 skipped), then `composer test-integration -- --order-by=random` (930).
 - A clean tree must rebuild byte for byte: `npx gulp build:css` and `npx gulp build:js`, then `git status` shows nothing.
 - Deployable check on the committed tree, as three commands: `git worktree add --detach /tmp/tp-guard HEAD`, then `php vendor/bin/deployable-guard check --root=/tmp/tp-guard`, then `git worktree remove --force /tmp/tp-guard`.
 - Performance of grid pagination on news-site-a, measured 2026-12-06: Load More and Numeric pages cost the same as a page with no grid within noise; Numeric adds `SQL_CALC_FOUND_ROWS`, about 22 ms of SQL per grid on about 85,000 posts.
