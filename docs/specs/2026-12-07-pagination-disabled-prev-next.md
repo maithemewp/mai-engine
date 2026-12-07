@@ -30,7 +30,7 @@ A disabled control is a `<span>`, not a link. It has `role="link"` and `aria-dis
 
 ```html
 <li class="pagination-previous">
-  <span class="pagination-link button button-secondary button-small pagination-disabled" role="link" aria-disabled="true">Previous</span>
+  <span class="pagination-link button button-small button-secondary pagination-disabled" role="link" aria-disabled="true">Previous</span>
 </li>
 ```
 

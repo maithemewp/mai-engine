@@ -198,12 +198,12 @@ final class ArchivePaginationDisabledTest extends MaiIntegrationTestCase {
 		$first = mai_facetwp_genesis_pager( '', [ 'page' => 1, 'total_pages' => 3 ] );
 		$this->assertStringStartsWith( '<ul><li class="pagination-previous">' . sprintf( $disabled, 'Previous' ), $first );
 		$this->assertStringContainsString( '<li class="pagination-next"><a class="facetwp-page', $first );
-		$this->assertSame( 1, substr_count( $first, 'pagination-disabled' ) );
+		$this->assertSame( 1, substr_count( $first, 'aria-disabled="true"' ) );
 
 		$last = mai_facetwp_genesis_pager( '', [ 'page' => 3, 'total_pages' => 3 ] );
 		$this->assertStringContainsString( '<li class="pagination-next">' . sprintf( $disabled, 'Next' ), $last );
 		$this->assertStringContainsString( '<li class="pagination-previous"><a class="facetwp-page', $last );
-		$this->assertSame( 1, substr_count( $last, 'pagination-disabled' ) );
+		$this->assertSame( 1, substr_count( $last, 'aria-disabled="true"' ) );
 
 		// The disabled span is not a FacetWP page link.
 		$tags = new WP_HTML_Tag_Processor( $last );
@@ -215,7 +215,7 @@ final class ArchivePaginationDisabledTest extends MaiIntegrationTestCase {
 		}
 
 		$single = mai_facetwp_genesis_pager( '', [ 'page' => 1, 'total_pages' => 1 ] );
-		$this->assertStringNotContainsString( 'pagination-disabled', $single );
+		$this->assertStringNotContainsString( 'aria-disabled', $single );
 		$this->assertStringNotContainsString( '<li', $single );
 	}
 }

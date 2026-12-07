@@ -60,3 +60,10 @@
 	mask-size: contain;
 	content: "";
 }
+
+.archive-pagination .pagination-disabled {
+	--button-opacity: 0.5;
+	--button-cursor: default;
+
+	pointer-events: none;
+}

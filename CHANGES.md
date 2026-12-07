@@ -6,6 +6,7 @@
 * Added: Numeric and Previous / Next grid pages load in place without reloading the page.
 * Added: [Developers] `mai_post_grid_should_count`, `mai_term_grid_should_count`, `mai_grid_max_page` and `mai_grid_pagination_reload` filters.
 * Changed: Load More now runs from Mai Engine. The Mai Load More plugin can be removed.
+* Changed: Pagination always shows Previous and Next, greyed out when there is no page to go to, so the bar keeps its shape from page to page.
 * Changed: [Security] Load More no longer uses an admin-ajax endpoint that ran queries from browser input.
 
 ## 2.42.0 (unreleased)
