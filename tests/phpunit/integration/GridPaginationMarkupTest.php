@@ -40,6 +40,9 @@ final class GridPaginationMarkupTest extends MaiIntegrationTestCase {
 		remove_all_filters( 'mai_post_grid_should_count' );
 		remove_all_filters( 'mai_grid_max_page' );
 		remove_all_filters( 'mai_grid_pagination_reload' );
+		remove_all_filters( 'mai_archive_pagination_link_classes' );
+		remove_all_filters( 'genesis_prev_link_text' );
+		remove_all_filters( 'genesis_next_link_text' );
 
 		parent::tear_down();
 	}
@@ -74,6 +77,58 @@ final class GridPaginationMarkupTest extends MaiIntegrationTestCase {
 		}
 
 		return $links;
+	}
+
+	/**
+	 * The disabled controls in the markup, each with its parent tag and class.
+	 *
+	 * @return array<int,array{parent:string,parent_class:string,class:string,role:mixed,disabled:mixed,href:mixed,tabindex:mixed,text:string}>
+	 */
+	private function disabled( string $html ): array {
+		$found = [];
+		$tags  = new WP_HTML_Tag_Processor( $html );
+		$stack = [];
+
+		while ( $tags->next_tag( [ 'tag_closers' => 'visit' ] ) ) {
+			$name = $tags->get_tag();
+
+			if ( in_array( $name, [ 'LI', 'DIV' ], true ) ) {
+				if ( $tags->is_tag_closer() ) {
+					array_pop( $stack );
+				} else {
+					$stack[] = [ $name, (string) $tags->get_attribute( 'class' ) ];
+				}
+
+				continue;
+			}
+
+			if ( 'SPAN' !== $name || $tags->is_tag_closer() || ! $tags->has_class( 'pagination-disabled' ) ) {
+				continue;
+			}
+
+			$parent  = end( $stack );
+			$found[] = [
+				'parent'       => $parent ? $parent[0] : '',
+				'parent_class' => $parent ? $parent[1] : '',
+				'class'        => (string) $tags->get_attribute( 'class' ),
+				'role'         => $tags->get_attribute( 'role' ),
+				'disabled'     => $tags->get_attribute( 'aria-disabled' ),
+				'href'         => $tags->get_attribute( 'href' ),
+				'tabindex'     => $tags->get_attribute( 'tabindex' ),
+				'text'         => '',
+			];
+		}
+
+		// The text of each span, in order.
+		preg_match_all( '#<span class="[^"]*pagination-disabled[^"]*"[^>]*>(.*?)</span>#', $html, $matches );
+
+		foreach ( $matches[1] as $i => $text ) {
+			if ( isset( $found[ $i ] ) ) {
+				$found[ $i ]['text'] = $text;
+			}
+		}
+
+		return $found;
 	}
 
 	private function page_arg( string $key = self::KEY ): string {
@@ -268,7 +323,7 @@ final class GridPaginationMarkupTest extends MaiIntegrationTestCase {
 		$html  = mai_get_grid_pagination_html( $this->args( [ 'pagination_type' => 'prev-next' ] ) );
 		$links = $this->links( $html );
 
-		$this->assertCount( 1, $links, 'page 1 shows only Next' );
+		$this->assertCount( 1, $links, 'page 1 links only to Next' );
 		$this->assertStringContainsString( $this->page_arg() . '=2', $links[0]['href'] );
 		$this->assertStringContainsString( "{$other}=3", $links[0]['href'], 'the other grid keeps its page' );
 		$this->assertStringContainsString( 'foo=1', $links[0]['href'] );
@@ -314,12 +369,177 @@ final class GridPaginationMarkupTest extends MaiIntegrationTestCase {
 		$this->assertTrue( $tags->has_class( 'archive-pagination-prev-next' ) );
 		$this->assertStringNotContainsString( '<ul', $html );
 		$this->assertStringContainsString( 'pagination-next', $html );
-		$this->assertStringNotContainsString( 'pagination-previous', $html, 'page 1 has no Previous' );
+		$disabled = $this->disabled( $html );
+
+		$this->assertCount( 1, $disabled, 'page 1 has a disabled Previous' );
+		$this->assertSame( 'pagination-previous', $disabled[0]['parent_class'] );
+		$this->assertCount( 1, $this->links( $html ), 'page 1 links only to Next' );
 
 		// The builder falls back on its own too, for a numeric grid that has no total.
 		$html = mai_get_grid_pagination_html( $this->args( [ 'pagination_total' => 0 ] ) );
 
 		$this->assertStringContainsString( 'archive-pagination-prev-next', $html );
+	}
+
+	public function test_numeric_page_1_has_disabled_previous(): void {
+		$html     = mai_get_grid_pagination_html( $this->args() );
+		$disabled = $this->disabled( $html );
+
+		$this->assertCount( 1, $disabled );
+		$this->assertSame( 'LI', $disabled[0]['parent'] );
+		$this->assertSame( 'pagination-previous', $disabled[0]['parent_class'] );
+		$this->assertSame( 'link', $disabled[0]['role'] );
+		$this->assertSame( 'true', $disabled[0]['disabled'] );
+		$this->assertNull( $disabled[0]['href'] );
+		$this->assertSame( 'Previous', $disabled[0]['text'] );
+		$this->assertSame( 'pagination-link button button-small button-secondary pagination-disabled', $disabled[0]['class'] );
+		$this->assertStringContainsString( '<li class="pagination-previous"><span ', $html, 'the span sits right inside the li' );
+		$this->assertStringContainsString( "</span></li>\n", $html, 'followed by a newline like the other items' );
+
+		// The live Next link is still an a.
+		$tags = new WP_HTML_Tag_Processor( $html );
+
+		while ( $tags->next_tag( 'LI' ) ) {
+			if ( $tags->has_class( 'pagination-next' ) ) {
+				break;
+			}
+		}
+
+		$this->assertTrue( $tags->has_class( 'pagination-next' ) );
+		$this->assertTrue( $tags->next_tag() );
+		$this->assertSame( 'A', $tags->get_tag() );
+		$this->assertStringContainsString( $this->page_arg() . '=2', (string) $tags->get_attribute( 'href' ) );
+	}
+
+	public function test_numeric_last_page_has_disabled_next(): void {
+		$html     = mai_get_grid_pagination_html( $this->args( [ 'pagination_page' => 4, 'pagination_has_next' => false ] ) );
+		$disabled = $this->disabled( $html );
+
+		$this->assertCount( 1, $disabled );
+		$this->assertSame( 'LI', $disabled[0]['parent'] );
+		$this->assertSame( 'pagination-next', $disabled[0]['parent_class'] );
+		$this->assertSame( 'Next', $disabled[0]['text'] );
+
+		$tags = new WP_HTML_Tag_Processor( $html );
+
+		$this->assertTrue( $tags->next_tag( 'LI' ) );
+		$this->assertTrue( $tags->has_class( 'pagination-previous' ) );
+		$this->assertTrue( $tags->next_tag() );
+		$this->assertSame( 'A', $tags->get_tag(), 'Previous is a live link' );
+		$this->assertStringContainsString( $this->page_arg() . '=3', (string) $tags->get_attribute( 'href' ) );
+	}
+
+	public function test_prev_next_page_1_and_last(): void {
+		$html     = mai_get_grid_pagination_html( $this->args( [ 'pagination_type' => 'prev-next' ] ) );
+		$disabled = $this->disabled( $html );
+
+		$this->assertCount( 1, $disabled, 'page 1' );
+		$this->assertSame( 'DIV', $disabled[0]['parent'] );
+		$this->assertSame( 'pagination-previous', $disabled[0]['parent_class'] );
+		$this->assertSame( 'Previous', $disabled[0]['text'] );
+		$this->assertSame( 'pagination-link button button-small button-secondary pagination-disabled', $disabled[0]['class'] );
+		$this->assertCount( 1, $this->links( $html ), 'page 1 links only to Next' );
+
+		$html     = mai_get_grid_pagination_html( $this->args( [ 'pagination_type' => 'prev-next', 'pagination_page' => 3, 'pagination_has_next' => false ] ) );
+		$disabled = $this->disabled( $html );
+
+		$this->assertCount( 1, $disabled, 'last page' );
+		$this->assertSame( 'DIV', $disabled[0]['parent'] );
+		$this->assertSame( 'pagination-next', $disabled[0]['parent_class'] );
+		$this->assertSame( 'Next', $disabled[0]['text'] );
+		$this->assertCount( 1, $this->links( $html ), 'the last page links only to Previous' );
+	}
+
+	public function test_numeric_without_count_falls_back_with_disabled_previous(): void {
+		$html     = mai_get_grid_pagination_html( $this->args( [ 'pagination_total' => 0 ] ) );
+		$disabled = $this->disabled( $html );
+
+		$this->assertStringContainsString( 'archive-pagination-prev-next', $html );
+		$this->assertCount( 1, $disabled );
+		$this->assertSame( 'DIV', $disabled[0]['parent'] );
+		$this->assertSame( 'pagination-previous', $disabled[0]['parent_class'] );
+
+		$links = $this->links( $html );
+
+		$this->assertCount( 1, $links, 'a live Next' );
+		$this->assertStringContainsString( $this->page_arg() . '=2', $links[0]['href'] );
+	}
+
+	public function test_single_page_still_renders_nothing(): void {
+		$this->assertSame( '', mai_get_grid_pagination_html( $this->args( [ 'pagination_total' => 1, 'pagination_has_next' => false ] ) ), 'numeric with one page' );
+		$this->assertSame( '', mai_get_grid_pagination_html( $this->args( [ 'pagination_type' => 'prev-next', 'pagination_has_next' => false ] ) ), 'prev-next on page 1 with no next' );
+	}
+
+	public function test_disabled_keeps_its_class_when_filter_strips_classes(): void {
+		foreach ( [ 'null' => null, 'empty string' => '', 'empty array' => [] ] as $name => $value ) {
+			remove_all_filters( 'mai_archive_pagination_link_classes' );
+			add_filter( 'mai_archive_pagination_link_classes', static fn() => $value );
+
+			foreach ( [ 'numeric', 'prev-next' ] as $type ) {
+				$disabled = $this->disabled( mai_get_grid_pagination_html( $this->args( [ 'pagination_type' => $type ] ) ) );
+
+				$this->assertCount( 1, $disabled, "{$name}, {$type}" );
+				$this->assertSame( 'pagination-disabled', $disabled[0]['class'], "{$name}, {$type}" );
+			}
+
+			$this->assertSame( '<div class="pagination-previous"><span class="pagination-disabled" role="link" aria-disabled="true">Previous</span></div>', mai_get_pagination_disabled_html( 'previous', 'numeric', 'div' ), "{$name}: helper" );
+		}
+
+		remove_all_filters( 'mai_archive_pagination_link_classes' );
+		add_filter( 'mai_archive_pagination_link_classes', static fn(): string => 'one two' );
+
+		$disabled = $this->disabled( mai_get_grid_pagination_html( $this->args() ) );
+
+		$this->assertSame( 'one two pagination-disabled', $disabled[0]['class'] );
+	}
+
+	public function test_pagination_disabled_html_helper(): void {
+		$this->assertSame(
+			'<li class="pagination-next"><span class="pagination-link button button-small button-secondary pagination-disabled" role="link" aria-disabled="true">Next</span></li>' . "\n",
+			mai_get_pagination_disabled_html( 'next', 'numeric', 'li' )
+		);
+		$this->assertSame(
+			'<div class="pagination-previous"><span class="pagination-link button button-small button-secondary pagination-disabled" role="link" aria-disabled="true">Previous</span></div>',
+			mai_get_pagination_disabled_html( 'previous', 'prev-next', 'div' )
+		);
+
+		add_filter( 'genesis_prev_link_text', static fn(): string => 'Back' );
+		add_filter( 'genesis_next_link_text', static fn(): string => 'On' );
+
+		$this->assertSame( 'Back', mai_get_pagination_label( 'previous' ) );
+		$this->assertSame( 'On', mai_get_pagination_label( 'next' ) );
+		$this->assertStringContainsString( '>Back</span>', mai_get_grid_pagination_html( $this->args() ), 'the disabled control takes the filtered text' );
+		$this->assertStringContainsString( '>On</a>', mai_get_grid_pagination_html( $this->args() ), 'so does the link' );
+	}
+
+	public function test_page_past_the_end_has_disabled_next(): void {
+		$html     = mai_get_grid_pagination_html( $this->args( [ 'pagination_page' => 6, 'pagination_has_next' => false ] ) );
+		$disabled = $this->disabled( $html );
+
+		$this->assertCount( 1, $disabled );
+		$this->assertSame( 'pagination-next', $disabled[0]['parent_class'] );
+		$this->assertDoesNotMatchRegularExpression( '#<li class="pagination-next"><a #', $html, 'no live Next link' );
+	}
+
+	public function test_preview_leaves_disabled_span_alone(): void {
+		foreach ( [ 'numeric', 'prev-next' ] as $type ) {
+			$html = mai_get_grid_pagination_html( $this->args( [ 'pagination_type' => $type, 'preview' => true ] ) );
+
+			$links = $this->links( $html );
+
+			$this->assertNotEmpty( $links, $type );
+
+			foreach ( $links as $link ) {
+				$this->assertSame( '-1', $link['tabindex'], $type );
+			}
+
+			$disabled = $this->disabled( $html );
+
+			$this->assertCount( 1, $disabled, $type );
+			$this->assertNull( $disabled[0]['tabindex'], "{$type}: the span is never focusable" );
+			$this->assertSame( 'true', $disabled[0]['disabled'], $type );
+			$this->assertSame( 1, substr_count( (string) preg_replace( '#<a [^>]*>#', '', $html ), 'aria-disabled' ), "{$type}: one aria-disabled on the span" );
+		}
 	}
 
 	public function test_load_more_link_markup(): void {

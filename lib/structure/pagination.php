@@ -272,19 +272,81 @@ function mai_get_posts_nav_with_classes( $pagination, $type ) {
 			continue;
 		}
 
-		$active  = $numeric ? $li_active : false;
-		$classes = [ 'pagination-link', 'button', 'button-small' ];
-
-		if ( ! $active ) {
-			$classes[] = 'button-secondary';
-		}
-
-		$classes  = apply_filters( 'mai_archive_pagination_link_classes', $classes, $active, $type );
+		$active   = $numeric ? $li_active : false;
 		$existing = $tags->get_attribute( 'class' );
-		$tags->set_attribute( 'class', mai_add_classes( $classes, is_string( $existing ) ? $existing : '' ) );
+		$tags->set_attribute( 'class', mai_add_classes( mai_get_pagination_link_classes( $active, $type ), is_string( $existing ) ? $existing : '' ) );
 	}
 
 	return $tags->get_updated_html();
+}
+
+/**
+ * Gets the classes a pagination link gets, after the mai_archive_pagination_link_classes filter.
+ *
+ * @since 2.43.0
+ *
+ * @param bool   $active Whether the link is the current page.
+ * @param string $type   The pagination type, numeric or prev-next.
+ *
+ * @return string
+ */
+function mai_get_pagination_link_classes( bool $active, string $type ): string {
+	$classes = [ 'pagination-link', 'button', 'button-small' ];
+
+	if ( ! $active ) {
+		$classes[] = 'button-secondary';
+	}
+
+	$classes = apply_filters( 'mai_archive_pagination_link_classes', $classes, $active, $type );
+
+	return (string) mai_add_classes( $classes, '' );
+}
+
+/**
+ * Gets the text of the Previous or Next pagination link.
+ *
+ * Uses the Genesis archive filters, so a site that renames the archive links renames these too.
+ *
+ * @since 2.43.0
+ *
+ * @param string $side previous or next.
+ *
+ * @return string
+ */
+function mai_get_pagination_label( string $side ): string {
+	if ( 'previous' === $side ) {
+		return (string) apply_filters( 'genesis_prev_link_text', esc_html__( 'Previous', 'mai-engine' ) );
+	}
+
+	return (string) apply_filters( 'genesis_next_link_text', esc_html__( 'Next', 'mai-engine' ) );
+}
+
+/**
+ * Gets a disabled Previous or Next control, for where there is no page to link to.
+ *
+ * A span with the link's classes plus pagination-disabled, announced as an unavailable link.
+ * Being a span, it has no href and never takes keyboard focus.
+ *
+ * @since 2.43.0
+ *
+ * @param string $side previous or next.
+ * @param string $type The pagination type, numeric or prev-next.
+ * @param string $tag  The wrapping tag, li or div.
+ *
+ * @return string
+ */
+function mai_get_pagination_disabled_html( string $side, string $type, string $tag ): string {
+	// pagination-disabled stays outside the filter, so the disabled style can never be filtered away.
+	$classes = mai_add_classes( 'pagination-disabled', mai_get_pagination_link_classes( false, $type ) );
+
+	return sprintf(
+		'<%1$s class="pagination-%2$s"><span class="%3$s" role="link" aria-disabled="true">%4$s</span></%1$s>%5$s',
+		tag_escape( $tag ),
+		esc_attr( $side ),
+		$classes,
+		mai_get_pagination_label( $side ),
+		'li' === $tag ? "\n" : ''
+	);
 }
 
 /**
@@ -293,7 +355,8 @@ function mai_get_posts_nav_with_classes( $pagination, $type ) {
  * Numeric and Previous / Next copy the archive markup Genesis builds
  * (genesis_numeric_posts_nav() and genesis_prev_next_posts_nav()) with the Mai wrap and
  * button classes, so archive pagination styles apply. Every link is nofollow and jumps to
- * the grid. In the editor preview the links stay out of the tab order.
+ * the grid. Previous and Next always show, as a disabled control where there is no page.
+ * In the editor preview the links stay out of the tab order.
  *
  * @since 2.43.0
  *
@@ -323,9 +386,8 @@ function mai_get_grid_pagination_html( array $args ): string {
 		return sprintf( '<a href="%s"%s rel="nofollow">%s</a>', esc_url( mai_get_grid_page_url( $key, $number, $anchor ) ), $atts, $label );
 	};
 
-	// The archive filters, so a site that renames the archive links renames these too.
-	$previous = apply_filters( 'genesis_prev_link_text', esc_html__( 'Previous', 'mai-engine' ) );
-	$next     = apply_filters( 'genesis_next_link_text', esc_html__( 'Next', 'mai-engine' ) );
+	$previous = mai_get_pagination_label( 'previous' );
+	$next     = mai_get_pagination_label( 'next' );
 
 	switch ( $type ) {
 		case 'numeric':
@@ -353,6 +415,8 @@ function mai_get_grid_pagination_html( array $args ): string {
 
 			if ( $page > 1 ) {
 				$html .= sprintf( '<li class="pagination-previous">%s</li>' . "\n", $link( $page - 1, $previous ) );
+			} else {
+				$html .= mai_get_pagination_disabled_html( 'previous', $type, 'li' );
 			}
 
 			if ( ! in_array( 1, $links, true ) ) {
@@ -378,6 +442,8 @@ function mai_get_grid_pagination_html( array $args ): string {
 
 			if ( $page < $max ) {
 				$html .= sprintf( '<li class="pagination-next">%s</li>' . "\n", $link( $page + 1, $next ) );
+			} else {
+				$html .= mai_get_pagination_disabled_html( 'next', $type, 'li' );
 			}
 
 			$html .= '</ul>';
@@ -385,12 +451,13 @@ function mai_get_grid_pagination_html( array $args ): string {
 		break;
 
 		case 'prev-next':
-			$html  = $page > 1 ? sprintf( '<div class="pagination-previous">%s</div>', $link( $page - 1, $previous ) ) : '';
-			$html .= $has_next ? sprintf( '<div class="pagination-next">%s</div>', $link( $page + 1, $next ) ) : '';
-
-			if ( '' === $html ) {
+			// One page has nothing to page through.
+			if ( $page <= 1 && ! $has_next ) {
 				return '';
 			}
+
+			$html  = $page > 1 ? sprintf( '<div class="pagination-previous">%s</div>', $link( $page - 1, $previous ) ) : mai_get_pagination_disabled_html( 'previous', $type, 'div' );
+			$html .= $has_next ? sprintf( '<div class="pagination-next">%s</div>', $link( $page + 1, $next ) ) : mai_get_pagination_disabled_html( 'next', $type, 'div' );
 
 			$open = '<div class="archive-pagination pagination archive-pagination-prev-next">';
 		break;
