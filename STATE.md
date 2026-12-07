@@ -2,7 +2,7 @@
 Updated: 2026-12-07 by Claude
 
 ## Now
-- **Grid pagination and disabled Previous / Next are on `develop`, local only, waiting for Mike's review.** `develop` is 43 commits ahead of `origin/develop` and nothing is pushed. The old `grid-pagination` branch is fully merged into `develop`; work continues on `develop`.
+- **Grid pagination and disabled Previous / Next are on `develop`, reviewed by Mike and pushed to GitHub (2026-12-07, `cc113e9d8`).** The old `grid-pagination` branch is fully merged into `develop`; work continues on `develop`.
 - Grid pagination (Numeric, Previous / Next and Load More with real page URLs, grid page swaps in place): spec `docs/specs/2026-12-06-grid-pagination.md`, plans `docs/plans/2026-12-06-grid-pagination.md` and `docs/plans/2026-12-06-grid-pagination-swap.md`. Reviewed per task and with `/pr-review-toolkit:review-pr`.
 - Disabled Previous / Next: spec `docs/specs/2026-12-07-pagination-disabled-prev-next.md`, plan `docs/plans/2026-12-07-pagination-disabled-prev-next.md`. Grids, archives and the FacetWP pager always print Previous and Next; at the ends they are a `span.pagination-disabled` with `role="link"` and `aria-disabled="true"`, styled at half opacity with no hover in `_archive-pagination.scss` (inside `.archive-pagination` and `.facetwp-pager`, so a FacetWP shortcode pager under a grid greys too). Reviewed per task and with `/pr-review-toolkit:review-pr`; its fixes are committed.
 - Browser checks on local-site-a for disabled Previous / Next: equal pagination height on page 1, a middle page and the last page at 390 and 1280 wide for grids on two Mai themes and a client child theme, and for archives on two Mai themes. One miss: archive Numeric in the client child theme at 390 wide is 77 / 106 / 77 px, because middle pages show more page numbers (grids too, past 4 pages). Mike accepted it on 2026-12-07 and the CHANGES line was shortened; see the spec's "Page-number count". Archive Previous / Next was measured on one Mai theme only. Also checked: opacity 0.5, no hover change, Tab skips it, the accessibility tree shows a disabled link, swaps and Back work, a disabled click makes no request, the editor preview greys only the disabled control.
@@ -10,14 +10,12 @@ Updated: 2026-12-07 by Claude
 - **2.42.0-beta.2 is out (2026-11-24):** `develop` and `beta` on GitHub at `8fd30a48f`.
 
 ## Next
-1. Mike reviews `develop`. Nothing is pushed until he has.
+1. Mike decides when 2.43.0 goes to beta. Version bump and tag only on his word.
 2. Mike decides on the grid focus ring (in `TODO.md`). Today a focused grid shows the theme's faint 1px grey outline.
 3. Before release, check archive Load More on a post type archive Genesis renders itself (falls back to Numeric by design, not seen on a page yet). Check the FacetWP pager on a site that runs FacetWP; local-site-a has no FacetWP, so only the tests cover it.
-4. Push on his yes. The release that carries it is his call (expected 2.43.0).
-5. After the release: mai-reactions and mai-collections add their `should_count` callbacks; the Mai Load More sweep (delete the plugin, purge page caches and CDN, check child themes for `button.mai-load-more`, archive the repo).
+4. After the release: mai-reactions and mai-collections add their `should_count` callbacks; the Mai Load More sweep (delete the plugin, purge page caches and CDN, check child themes for `button.mai-load-more`, archive the repo).
 
 ## Blocked / waiting on
-- Mike's review of `develop`.
 - mai-performance-media needs a change (not made, out of scope): with a grid's Image Loading set to Eager, a direct visit to grid page 2 still gets eager images and can get `fetchpriority="high"`. It restarts its count on every `.entries` open (`class-mai-entry-loading.php:68-74`, `:154-160`) and its marker overrides the engine's `loading="lazy"` (`class-loading-attributes.php:762-763`). Suggested: in `MaiEntryLoading::get_loading()` return `lazy` when the entry args carry `pagination_page` above 1.
 - Test content left on local-site-a: posts 467 to 476, pages 477 to 484.
 - Hindsight is off on purpose (`"disabled": true` in `~/.agents/hindsight/coding-agent.json`).
