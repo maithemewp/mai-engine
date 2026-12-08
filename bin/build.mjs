@@ -29,7 +29,8 @@ const at = (rel) => path.join(ROOT, rel);
 const STYLESHEETS = ['main', 'header', 'page-header', 'blocks', 'utilities', 'footer', 'load-more', 'admin', 'desktop', 'deprecated', 'editor', 'plugins'];
 
 // File names in a folder with the given extension, without it. Partials (_name) are skipped.
-const namesIn = async (dir, ext) => (await readdir(at(dir)))
+// The folder is relative to the repo root, or absolute.
+export const namesIn = async (dir, ext) => (await readdir(path.resolve(ROOT, dir)))
 	.filter((file) => file.endsWith(ext) && !file.startsWith('_'))
 	.map((file) => path.basename(file, ext))
 	.sort();
@@ -52,7 +53,12 @@ export async function jsEntries() {
 // Writes a built file only when its contents changed. WordPress versions Mai's assets by
 // file date, so an untouched file keeps its URL and browsers keep their cached copy.
 async function writeIfChanged(file, contents) {
-	const old = await readFile(file).catch(() => null);
+	const old = await readFile(file).catch((error) => {
+		if (error.code !== 'ENOENT') {
+			throw error;
+		}
+		return null;
+	});
 	if (old && Buffer.compare(old, Buffer.from(contents)) === 0) {
 		return;
 	}
@@ -65,9 +71,8 @@ const cssPlugins = (rem) => [
 	sortMediaQueries(),
 	autoprefixer(),
 	cssnano({
-		// convertValues strips the unit off zero lengths (`0px` to `0`). That is fine in normal
-		// declarations but invalid in an `@property` descriptor: a `<length>` initial-value needs
-		// its unit, and a bad value silently unregisters the property.
+		// convertValues is off, so zero lengths keep their unit (`0px` stays `0px`). An `@property`
+		// `<length>` initial-value needs its unit, and a bad value silently unregisters the property.
 		disable: ['convertValues'],
 		options: {
 			discardComments: { removeAll: true },
@@ -83,10 +88,13 @@ const cssPlugins = (rem) => [
 	...(rem ? [pxtorem({ rootValue: 16, replace: true, mediaQuery: false })] : []),
 ];
 
+// Compiles every stylesheet first and writes only when all of them built, so a failed build
+// never leaves a half-updated set. Every failure is reported, not just the first.
 export async function buildCss() {
 	const compiler = await sass.initAsyncCompiler();
+	let results;
 	try {
-		await Promise.all((await cssEntries()).map(async ({ src, out, rem }) => {
+		results = await Promise.allSettled((await cssEntries()).map(async ({ src, out, rem }) => {
 			const { css } = await compiler.compileAsync(at(src), {
 				style: 'compressed',
 				loadPaths: [at('assets/scss')],
@@ -94,19 +102,30 @@ export async function buildCss() {
 				silenceDeprecations: ['import'],
 			});
 			const result = await postcss(cssPlugins(rem)).process(css, { from: at(src), to: at(out), map: false });
+			for (const warning of result.warnings()) {
+				console.warn(`Warning: ${out}: ${warning}`);
+			}
 			if (result.css.startsWith('﻿')) {
 				throw new Error(`${out} starts with a byte-order mark`);
 			}
-			await writeIfChanged(at(out), result.css);
+			return { out, css: result.css };
 		}));
 	} finally {
 		await compiler.dispose();
+	}
+	const failed = results.filter((result) => result.status === 'rejected').map((result) => result.reason);
+	if (failed.length) {
+		throw new AggregateError(failed, `${failed.length} stylesheet(s) failed`);
+	}
+	for (const { value } of results) {
+		await writeIfChanged(at(value.out), value.css);
 	}
 }
 
 export async function buildJs() {
 	const { plain, blocks } = await jsEntries();
-	const shared = { absWorkingDir: ROOT, minify: true, write: false, logLevel: 'warning' };
+	// Silent, so an error prints once, from the catch. Warnings are printed below.
+	const shared = { absWorkingDir: ROOT, minify: true, write: false, logLevel: 'silent' };
 	const results = await Promise.all([
 		// Plain scripts: no bundle and no format, so their top-level functions stay global.
 		// global.js defines maiToggleAriaValues, which menus.js and others call.
@@ -128,9 +147,25 @@ export async function buildJs() {
 			jsxFragment: 'wp.element.Fragment',
 		}),
 	]);
+	const warnings = results.flatMap((result) => result.warnings);
+	if (warnings.length) {
+		console.warn((await esbuild.formatMessages(warnings, { kind: 'warning' })).join(''));
+	}
 	for (const file of results.flatMap((result) => result.outputFiles)) {
 		await writeIfChanged(file.path, file.contents);
 	}
+}
+
+// The text to print for a failed build. Sass and esbuild messages already name the file and
+// line. Anything else is unexpected, so it gets its stack.
+export function describe(error) {
+	if (error instanceof AggregateError) {
+		return error.errors.map(describe).join('\n\n');
+	}
+	if (error instanceof sass.Exception || Array.isArray(error?.errors)) {
+		return error.message;
+	}
+	return error?.stack ?? String(error);
 }
 
 const timed = async (label, build) => {
@@ -141,7 +176,7 @@ const timed = async (label, build) => {
 
 // Runs a build, and reruns it once more if a change came in while it ran. Errors are
 // printed, not thrown, so a typo while watching does not stop the watcher.
-function rebuilder(label, build) {
+export function rebuilder(label, build, delay = 100) {
 	let timer = null;
 	let running = false;
 	let again = false;
@@ -151,7 +186,7 @@ function rebuilder(label, build) {
 			return;
 		}
 		running = true;
-		await timed(label, build).catch((error) => console.error(`${label} failed:\n${error.message}`));
+		await timed(label, build).catch((error) => console.error(`${label} failed:\n${describe(error)}`));
 		running = false;
 		if (again) {
 			again = false;
@@ -161,11 +196,18 @@ function rebuilder(label, build) {
 	// Editors often save in several steps, so wait for changes to settle first.
 	return () => {
 		clearTimeout(timer);
-		timer = setTimeout(run, 100);
+		timer = setTimeout(run, delay);
 	};
 }
 
 async function main(args) {
+	const unknown = args.filter((arg) => !['css', 'js', '--watch'].includes(arg));
+	if (unknown.length) {
+		console.error(`Unknown argument: ${unknown.join(' ')}\nUsage: node bin/build.mjs [css|js] [--watch]`);
+		process.exitCode = 1;
+		return;
+	}
+
 	const only = args.find((arg) => arg === 'css' || arg === 'js');
 	const sides = [
 		{ name: 'css', label: 'CSS', dir: 'assets/scss', build: buildCss },
@@ -173,7 +215,11 @@ async function main(args) {
 	].filter((side) => !only || side.name === only);
 
 	if (!args.includes('--watch')) {
-		await Promise.all(sides.map((side) => timed(side.label, side.build)));
+		const results = await Promise.allSettled(sides.map((side) => timed(side.label, side.build)));
+		const failed = results.filter((result) => result.status === 'rejected').map((result) => result.reason);
+		if (failed.length) {
+			throw new AggregateError(failed, 'Build failed');
+		}
 		return;
 	}
 
@@ -185,6 +231,9 @@ async function main(args) {
 				return;
 			}
 			rebuild();
+		}).on('error', (error) => {
+			console.error(`Stopped watching ${side.dir}:\n${describe(error)}`);
+			process.exit(1);
 		});
 		rebuild();
 	}
@@ -195,7 +244,7 @@ async function main(args) {
 // both sides, so it still runs when called through a symlinked folder.
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
 	main(process.argv.slice(2)).catch((error) => {
-		console.error(error.message);
+		console.error(describe(error));
 		process.exitCode = 1;
 	});
 }
