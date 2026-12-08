@@ -2,7 +2,8 @@
 Updated: 2026-12-08 by Claude
 
 ## Now
-- **2.42.0-beta.3 is out (2026-12-08):** `develop` and `beta` on GitHub at `92288acdd`, all CI green. It carries the grid pagination work and the Node build. The 2.43.0 lines were folded into 2.42.0, which never reached production (latest release 2.41.2).
+- **2.42.0-beta.4 is out (2026-12-08):** `develop` and `beta` on GitHub at `5508658cd`. On top of beta.3 it carries the grid cache fix (`fd478653f`: core no longer files a list the grid cache served, so meta-sorted grids such as Trending rebuild in the new order; confirmed by the mai-analytics session on a Redis site, 0 extra queries on a hit), PHPStan at level 5 from the `tests/` project (`composer stan`, baseline 294), fleet `.gitignore` anchors and the `config.platform.php` 8.1 pin.
+- beta.3 (`92288acdd`) carried the grid pagination work and the Node build. The 2.43.0 lines were folded into 2.42.0, which never reached production (latest release 2.41.2).
 - The Node build: spec `docs/specs/2026-12-07-build-script.md`, plan `docs/plans/2026-12-07-build-script.md`.
 - gulp, Parcel and about 1,900 packages are replaced by `bin/build.mjs` (Sass via sass-embedded, PostCSS, esbuild), `bin/browser-target.mjs`, `bin/create.mjs` and `bin/icons.mjs`. Tests in `tests/build`; CI rebuild check in `.github/workflows/build.yml`.
 - Asset paths are unchanged. Built CSS and JS changed once, accepted by Mike (including `:is()` folding). `npm audit` 0, 51 packages.
@@ -11,9 +12,8 @@ Updated: 2026-12-08 by Claude
 - Repo conventions now live in `AGENTS.md` (`CLAUDE.md` links to it). `.distignore` and `.gitattributes` match the fleet source.
 
 ## Next
-1. Beta soak for 2.42.0-beta.3. Mike decides when 2.42.0 goes to production. Version bump and tag only on his word.
-2. On develop after beta.3, for the next beta: the grid cache no longer lets core file a list it served (`fd478653f`, fixes meta-sorted grids such as Trending rebuilding their old order); PHPStan at level 5 from the `tests/` project (`composer stan`, baseline 294); fleet `.gitignore` anchors and the `config.platform.php` 8.1 pin.
-3. `conventions.sh` still flags mai-engine's PHPStan as non-fleet (it runs from `tests/` in `tests.yml`, since the root install needs the ACF license). Adding an exception there is Mike's call; auto mode blocked the edit.
+1. Beta soak for 2.42.0-beta.4. Mike decides when 2.42.0 goes to production. Version bump and tag only on his word.
+2. `conventions.sh` still flags mai-engine's PHPStan as non-fleet (it runs from `tests/` in `tests.yml`, since the root install needs the ACF license). Adding an exception there is Mike's call; auto mode blocked the edit.
 3. Mike decides on the grid focus ring (in `TODO.md`). Today a focused grid shows the theme's faint 1px grey outline.
 4. Before release, check archive Load More on a post type archive Genesis renders itself, and the FacetWP pager on a site that runs FacetWP.
 5. After the release: mai-reactions and mai-collections add their `should_count` callbacks; the Mai Load More sweep (delete the plugin, purge page caches and CDN, check child themes for `button.mai-load-more`, archive the repo).
