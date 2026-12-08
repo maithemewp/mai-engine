@@ -1,19 +1,42 @@
-* text=auto
-
-.gitattributes export-ignore
-.gitignore export-ignore
-
-.babelrc export-ignore
-.editorconfig export-ignore
-
-composer.lock export-ignore
-phpcs.xml.dist export-ignore
-phpmd.xml export-ignore
-
-/bin export-ignore
-/tests export-ignore
-/docs export-ignore
-/.agents export-ignore
-
-STATE.md export-ignore
-TODO.md export-ignore
+# What a GitHub zipball leaves out. Plugin updates download one (PUC v6p0
+# Vcs/GitHubApi.php), and so does Composer when another plugin bundles this
+# one, so these files never reach an installed copy. The list matches
+# .distignore, the fleet list mai-sites uses for pushes, plus the git files.
+/.distignore                   export-ignore
+/.gitattributes                export-ignore
+/.gitignore                    export-ignore
+/package.json                  export-ignore
+/package-lock.json             export-ignore
+/tests                         export-ignore
+/bin                           export-ignore
+/vendor/bin                    export-ignore
+/vendor/phpunit                export-ignore
+/vendor/sebastian              export-ignore
+/vendor/myclabs                export-ignore
+/vendor/phar-io                export-ignore
+/vendor/theseer                export-ignore
+/vendor/nikic                  export-ignore
+/vendor/doctrine/instantiator  export-ignore
+/vendor/yoast                  export-ignore
+/vendor/phpstan                export-ignore
+/vendor/php-stubs              export-ignore
+/phpunit.xml                   export-ignore
+/phpunit.xml.dist              export-ignore
+/phpcs.xml                     export-ignore
+/phpcs.xml.dist                export-ignore
+/phpstan.neon.dist             export-ignore
+/phpstan-baseline.neon         export-ignore
+/.phpunit.result.cache         export-ignore
+/.phpunit.cache                export-ignore
+/.editorconfig                 export-ignore
+/.github                       export-ignore
+/.githooks                     export-ignore
+/STATE.md                      export-ignore
+/TODO.md                       export-ignore
+/HANDOFF.md                    export-ignore
+/AGENTS.md                     export-ignore
+/CLAUDE.md                     export-ignore
+/docs                          export-ignore
+/src/js                        export-ignore
+/.agents                       export-ignore
+/.claude                       export-ignore
