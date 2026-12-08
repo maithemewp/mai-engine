@@ -2,16 +2,17 @@
 Updated: 2026-12-08 by Claude
 
 ## Now
-- **The Node build is built on local `develop`, not pushed, waiting on Mike's review.** Spec `docs/specs/2026-12-07-build-script.md`, plan `docs/plans/2026-12-07-build-script.md`.
+- **2.42.0-beta.3 is out (2026-12-08):** `develop` and `beta` on GitHub at `92288acdd`, all CI green. It carries the grid pagination work and the Node build. The 2.43.0 lines were folded into 2.42.0, which never reached production (latest release 2.41.2).
+- The Node build: spec `docs/specs/2026-12-07-build-script.md`, plan `docs/plans/2026-12-07-build-script.md`.
 - gulp, Parcel and about 1,900 packages are replaced by `bin/build.mjs` (Sass via sass-embedded, PostCSS, esbuild), `bin/browser-target.mjs`, `bin/create.mjs` and `bin/icons.mjs`. Tests in `tests/build`; CI rebuild check in `.github/workflows/build.yml`.
 - Asset paths are unchanged. Built CSS and JS changed once, accepted by Mike (including `:is()` folding). `npm audit` 0, 51 packages.
 - Visual check on local-site-a: 48 page, width and theme pairs on three Mai themes, 0 px changed. Editor block filters register; minified front-end JS runs with no errors.
 - Grid pagination (Numeric, Previous / Next, Load More with real page URLs) and disabled Previous / Next are on `develop` and pushed (`cc113e9d8`). Specs `docs/specs/2026-12-06-grid-pagination.md` and `docs/specs/2026-12-07-pagination-disabled-prev-next.md`.
-- `CHANGES.md` has a `2.43.0 (TBD)` section. The plugin version is unchanged. 2.42.0-beta.2 is the latest beta (`8fd30a48f`).
+- Repo conventions now live in `AGENTS.md` (`CLAUDE.md` links to it). `.distignore` and `.gitattributes` match the fleet source.
 
 ## Next
-1. Mike reviews `develop`, then push.
-2. Mike decides when 2.43.0 goes to beta. `npm run beta` now moves the browser target date in `package.json`. Version bump and tag only on his word.
+1. Beta soak for 2.42.0-beta.3. Mike decides when 2.42.0 goes to production. Version bump and tag only on his word.
+2. `conventions.sh` still flags mai-engine: `.gitignore` lacks the fleet vendor allowlist, and there is no PHPStan setup or `config.platform.php` pin. Each is its own commit, on Mike's word.
 3. Mike decides on the grid focus ring (in `TODO.md`). Today a focused grid shows the theme's faint 1px grey outline.
 4. Before release, check archive Load More on a post type archive Genesis renders itself, and the FacetWP pager on a site that runs FacetWP.
 5. After the release: mai-reactions and mai-collections add their `should_count` callbacks; the Mai Load More sweep (delete the plugin, purge page caches and CDN, check child themes for `button.mai-load-more`, archive the repo).
@@ -29,6 +30,7 @@ Updated: 2026-12-08 by Claude
 ## Gotchas
 - `npm run icons` only refreshes icons already committed in `assets/svg` (Font Awesome pinned 6.6.0). Add a new icon by copying its SVG in once.
 - If `npm run beta` fails after the date step, run `git checkout package.json` before retrying.
+- `npm run beta` ends with `composer install`, which fails on the stale `composer.lock` after everything is pushed. The release is done by then; the local tree keeps the no-dev autoloader.
 - Built CSS for plugins and themes not on local-site-a (WooCommerce, LearnDash, EDD and others) was not checked on screen.
 - local-site-a is shared with other sessions; content can change during a screenshot run.
 - The integration harness cannot run `Mai_Grid::render()` and does not load Genesis. Test grids through `get_query()`; check markup on a local site.
