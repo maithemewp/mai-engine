@@ -45,7 +45,7 @@ Mai Engine makes use of two package managers, NPM for JavaScript and Composer fo
     npm install
     ```
 
-    *Please note that this step requires that you have Node installed globally on your machine. We recommend using Homebrew to install Node: `brew install node`*
+    *Use the Node version in `.nvmrc`. See "NPM scripts" below.*
 
 
 ### Composer scripts
@@ -128,13 +128,20 @@ Then install the Node packages. Nothing needs to be installed globally.
 npm install
 ```
 
-#### Build & Release Scripts
+#### Scripts
 
 | Command | Description |
 |---------|-------------|
-| `npm start` | Build all assets and watch for changes |
-| `npm run release` | Full production build: validate composer, build assets, strip dev deps |
-| `npm run beta` | Build assets, commit, push develop, merge/push beta, restore dev deps |
+| `npm run build` | Build all CSS and JS |
+| `npm run build:css` | Build the CSS only |
+| `npm run build:js` | Build the JS only |
+| `npm start` | Build, then watch for changes (also `npm run watch`) |
+| `npm run create -- --name=themename --composer` | Create a new engine theme and build its CSS |
+| `npm run icons` | Refresh the icons already in `assets/svg/regular` and `assets/svg/solid` from Font Awesome |
+| `npm run target` | Move the browser target date to today |
+| `npm run test:build` | Run the build tests |
+| `npm run release` | Full production build: validate composer, move the browser target date in `package.json`, build assets, run `composer i18n`, strip dev deps |
+| `npm run beta` | Move the browser target date in `package.json`, build assets, run `composer i18n`, commit (with `package.json`), push develop, merge and push beta, restore dev deps |
 | `npm run dev` | Restore dev dependencies after a release build |
 
 **Beta release workflow:**
@@ -143,27 +150,14 @@ npm install
 2. Update `CHANGES.md` with changelog entries
 3. Run `npm run beta`
 
+If `npm run beta` fails after the date step, run `git checkout package.json` before retrying.
+
 **Production release workflow:**
 
 1. Set the final version in `mai-engine.php` (e.g. `2.39.0`)
 2. Update `CHANGES.md`
 3. Run `npm run release`
-4. Commit and push manually
-
-#### Build scripts
-
-| Command | Description |
-|---------|-------------|
-| `npm run build` | Build all CSS and JS |
-| `npm run build:css` | Build the CSS only |
-| `npm run build:js` | Build the JS only |
-| `npm run watch` | Build, then watch for changes (also `npm start`) |
-| `npm run create -- --name=themename --composer` | Create a new engine theme and build its CSS |
-| `npm run icons` | Refresh the icons already in `assets/svg/regular` and `assets/svg/solid` from Font Awesome |
-| `npm run target` | Move the browser target date to today |
-| `npm run test:build` | Run the build tests |
-
-`npm run beta` and `npm run release` also move the browser target date.
+4. Commit and push manually, including `package.json` with its new browser target date
 
 To add a new icon, copy its SVG into `assets/svg/regular` or `assets/svg/solid` once. After that, `npm run icons` keeps it up to date.
 

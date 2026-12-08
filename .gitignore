@@ -3,7 +3,6 @@
 .env
 .npmrc
 .cache
-.parcel-cache
 .vscode
 *.lock
 !tests/composer.lock

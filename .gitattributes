@@ -4,15 +4,9 @@
 .gitignore export-ignore
 
 .babelrc export-ignore
-.csscomb.json export-ignore
 .editorconfig export-ignore
-.eslint* export-ignore
-.jsbeautifyrc export-ignore
-.php_cs.cache export-ignore
-.stylelint* export-ignore
 
 composer.lock export-ignore
-Gulpfile.js export-ignore
 phpcs.xml.dist export-ignore
 phpmd.xml export-ignore
 

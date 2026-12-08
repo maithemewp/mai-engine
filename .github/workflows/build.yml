@@ -1,7 +1,7 @@
 name: Build check
 
 # Assets are committed, so a clean rebuild must match what is in the repository.
-# Fails when the built CSS or JS differs from a fresh `npm run build`.
+# Fails when `npm run build` or the build tests leave any change in the tree.
 
 on: [push, pull_request]
 
