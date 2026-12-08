@@ -1,16 +1,12 @@
 # Changelog
 
-## 2.43.0 (TBD)
+## 2.42.0 (unreleased)
 * Added: Pagination setting for Mai Post Grid and Mai Term Grid blocks, with Numeric, Previous / Next and Load More.
 * Added: Load More option for content archives in the Customizer.
 * Added: Numeric and Previous / Next grid pages load in place without reloading the page.
 * Added: [Developers] `mai_post_grid_should_count`, `mai_term_grid_should_count`, `mai_grid_max_page` and `mai_grid_pagination_reload` filters.
 * Changed: Load More now runs from Mai Engine. The Mai Load More plugin can be removed.
 * Changed: Pagination always shows Previous and Next, greyed out when there is no page to go to.
-* Changed: [Developers] Assets build with a short Node script (Sass, PostCSS and esbuild) instead of gulp. Run npm run build or npm run watch.
-* Changed: [Security] Load More no longer uses an admin-ajax endpoint that ran queries from browser input.
-
-## 2.42.0 (unreleased)
 * Changed: Mai no longer rewrites the HTML of icons, blocks, pagination, comment links, shortcodes and recipe cards when it adds classes or styles, so SVG attributes such as `viewBox` keep their case.
 * Changed: On WordPress 6.9 and newer, pages no longer load WordPress's old gradient, gray and font size classes, which trims about 1 KB from the block styles on every page. Old posts that still use these classes lose those sizes and colors.
 * Changed: Grids with the image position set to Left Full or Right Full and an uncropped image size now show the photo's own shape instead of the size's width and height.
@@ -21,6 +17,8 @@
 * Changed: [Developers] New `mai_get_deprecated_widget_areas()` returns the v1 widget areas. The v1 fallback check now names Before Header outright, the only area it ever checked.
 * Changed: [Developers] New `mai_has_widget_area()` helper. It checks that a widget area is registered and has widgets, since `is_active_sidebar()` also counts areas that are no longer registered.
 * Changed: [Developers] Update the plugin update checker to 6.0.
+* Changed: [Developers] Assets build with a short Node script (Sass, PostCSS and esbuild) instead of gulp. Run npm run build or npm run watch.
+* Changed: [Security] Load More no longer uses an admin-ajax endpoint that ran queries from browser input.
 * Changed: [Security] Update ACF Pro to 6.8.12.
 * Fixed: The logo now loads a sharp image on sites that never saved the logo width in the Customizer. Browsers were picking the smallest file and stretching it.
 * Fixed: Button blocks no longer cut pieces out of longer class names such as `has-background-blur` when removing color classes.
