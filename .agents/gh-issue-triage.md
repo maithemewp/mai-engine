@@ -30,7 +30,7 @@ Working list for clearing the open-issue backlog during the 2.39.1 cycle. Triage
 ## Commits this session (PUSHED to origin/develop on 2026-06-03)
 On push, `#564` and `#635` auto-closed (their commit messages used `Fixes #N`). The three no-`Fixes` commits are tracked by `#661`/`#662`/`#663`, which were closed manually with commit references.
 - `1e70f5d7c` — Alignwide: read `--alignwide-margin-right` for the right margin. Latent typo fix + re-syncs `editor.min.css` with `140dfc1aa` (the `--alignwide-max-width:100%` sidebar cap was only in `utilities.min.css`). Tracked as **#663**. Frontend behavior-neutral; restores alignwide-beside-sidebar cap in the editor canvas.
-  - ⚠️ Run a full `gulp build:css` before release — this proved `.min.css` can drift from source.
+  - ⚠️ Run a full `npm run build:css` before release — this proved `.min.css` can drift from source.
 - `e74acc6fc` — Lookbook: scope larger excerpt type to `.entry-excerpt-single` (was on `:root`, leaking 1.2em into grid/archive excerpts). `Fixes #564` (auto-closes on push). Rebuilt `lookbook.min.css`. Verify on a Lookbook site.
 - `3c530d367` — Buttons (#635): `min-width: min(max-content, 100%)` on non-100% custom-width buttons so a long label expands the button (capped at full width, then wraps) instead of cramping. Frontend (`_button.scss` → `blocks.min.css`) + editor (`editor.scss` → `editor.min.css`). `Fixes #635`. **Needs live verification (CSS intrinsic-sizing); revert if it misbehaves: `git revert 3c530d367 --no-edit`.**
 - `caeba7028` — Theme.json: remove WP core's unused default presets (palette/gradients/duotone/font-sizes/spacing/shadows/aspect-ratios) via `wp_theme_json_data_default`. Performance. CHANGES.md entry added. Verified on sports-data-site.test. Tracked as **#661**.
