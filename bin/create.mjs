@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { buildCss } from './build.mjs';
+import { buildCss, describe } from './build.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const at = (rel) => path.join(ROOT, rel);
@@ -104,14 +104,14 @@ const configPhp = () => `<?php
 return [];
 `;
 
-// The installed Genesis version, or 3.4.0 when Genesis is not next to this plugin.
+// The installed Genesis version, or null when Genesis is not next to this plugin.
 function genesisVersion() {
 	try {
 		const css = readFileSync(at('../../themes/genesis/style.css'), 'utf8');
 
-		return css.match(/^[ \t*]*Version:\s*(\S+)/m)?.[1] ?? '3.4.0';
+		return css.match(/^[ \t*]*Version:\s*(\S+)/m)?.[1] ?? null;
 	} catch {
-		return '3.4.0';
+		return null;
 	}
 }
 
@@ -129,6 +129,13 @@ async function main() {
 		return;
 	}
 
+	if (!/^[a-z0-9-]+$/.test(values.name)) {
+		say(colors.red, 'Error: --name may only use lowercase letters, numbers and hyphens.');
+		process.exitCode = 1;
+		return;
+	}
+
+	const genesis = genesisVersion();
 	const capitalized = values.name.charAt(0).toUpperCase() + values.name.slice(1);
 	const theme = {
 		name: `Mai ${capitalized}`,
@@ -137,8 +144,18 @@ async function main() {
 		dir: at(`../../themes/mai-${values.name}`),
 		config: at(`config/${values.name}.php`),
 		scss: at(`assets/scss/themes/${values.name}.scss`),
-		templateVersion: genesisVersion(),
+		templateVersion: genesis ?? '3.4.0',
 	};
+
+	if (existsSync(theme.dir)) {
+		say(colors.red, `Error: "${theme.dir}" directory already exists.`);
+		process.exitCode = 1;
+		return;
+	}
+
+	if (!genesis) {
+		say(colors.blue, 'Note: Genesis not found next to this plugin, so the theme uses Template Version 3.4.0.');
+	}
 
 	if (!existsSync(theme.config)) {
 		writeFileSync(theme.config, configPhp());
@@ -148,12 +165,6 @@ async function main() {
 	if (!existsSync(theme.scss)) {
 		writeFileSync(theme.scss, '');
 		say(colors.green, 'Success: Created theme SCSS file.');
-	}
-
-	if (existsSync(theme.dir)) {
-		say(colors.red, `Error: "${theme.dir}" directory already exists.`);
-		process.exitCode = 1;
-		return;
 	}
 
 	mkdirSync(theme.dir);
@@ -170,12 +181,12 @@ async function main() {
 		say(colors.green, 'Success: Installed composer packages.');
 	}
 
-	say(colors.green, `Success: Finished creating ${theme.name} theme.`);
-
 	await buildCss();
+
+	say(colors.green, `Success: Finished creating ${theme.name} theme.`);
 }
 
 main().catch((error) => {
-	console.error(error.message);
+	console.error(describe(error));
 	process.exitCode = 1;
 });
