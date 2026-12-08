@@ -3,7 +3,7 @@
 //   node bin/build.mjs            build everything
 //   node bin/build.mjs css        build one side (css or js)
 //   node bin/build.mjs --watch    build, then rebuild on change
-import { watch } from 'node:fs';
+import { realpathSync, watch } from 'node:fs';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -191,8 +191,9 @@ async function main(args) {
 	console.log(`Watching ${sides.map((side) => side.dir).join(' and ')}`);
 }
 
-// Runs only when called directly, so tests can import the functions above.
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Runs only when called directly, so tests can import the functions above. Real paths on
+// both sides, so it still runs when called through a symlinked folder.
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
 	main(process.argv.slice(2)).catch((error) => {
 		console.error(error.message);
 		process.exitCode = 1;

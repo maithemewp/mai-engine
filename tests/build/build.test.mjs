@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, symlink } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -119,6 +119,20 @@ test('runs_from_another_folder', async () => {
 		const run = spawnSync(process.execPath, [at('bin/build.mjs'), 'css'], { cwd: elsewhere, encoding: 'utf8' });
 		assert.equal(run.status, 0, run.stderr);
 		assert.deepEqual(await readdir(elsewhere), []);
+	} finally {
+		await rm(elsewhere, { recursive: true, force: true });
+	}
+});
+
+test('runs_through_a_symlink', async () => {
+	// Local sites often load the plugin through a symlinked folder, so the script must still run.
+	const elsewhere = await mkdtemp(path.join(os.tmpdir(), 'mai-build-link-'));
+	try {
+		const link = path.join(elsewhere, 'build.mjs');
+		await symlink(at('bin/build.mjs'), link);
+		const run = spawnSync(process.execPath, [link, 'js'], { cwd: elsewhere, encoding: 'utf8' });
+		assert.equal(run.status, 0, run.stderr);
+		assert.match(run.stdout, /JS built in \d+ms/);
 	} finally {
 		await rm(elsewhere, { recursive: true, force: true });
 	}
