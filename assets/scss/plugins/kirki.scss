@@ -429,7 +429,11 @@ $sections: (
 
 @each $section in $sections {
 	$priority: list.index($sections, $section);
-	$border: if(1 == $priority, 1px solid #ddd, 0);
+	$border: 0;
+
+	@if 1 == $priority {
+		$border: 1px solid #ddd;
+	}
 
 	#accordion-#{$section} {
 		order: $priority;
