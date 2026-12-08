@@ -1,7 +1,16 @@
 // Checks for bin/browser-target.mjs. Run with `npm run test:build`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withBrowserTargetDate } from '../../bin/browser-target.mjs';
+import { isDate, withBrowserTargetDate } from '../../bin/browser-target.mjs';
+
+test('accepts only real dates', () => {
+	assert.ok(isDate('2027-03-01'));
+	assert.ok(isDate('2028-02-29'));
+	assert.ok(!isDate('2027-02-30'));
+	assert.ok(!isDate('2027-13-01'));
+	assert.ok(!isDate('2027-3-1'));
+	assert.ok(!isDate('tomorrow'));
+});
 
 test('moves a dated target to the new date', () => {
 	const result = withBrowserTargetDate({ browserslist: ['baseline widely available on 2026-12-08'] }, '2027-03-01');

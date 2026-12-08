@@ -3,8 +3,9 @@
 //   node bin/browser-target.mjs              use today's date
 //   node bin/browser-target.mjs 2027-03-01   use a given date
 //
-// The target is "baseline widely available on <date>". Pinning the date keeps a rebuild from
-// changing on its own. npm run beta and npm run release run this before they build.
+// Replaces the whole browserslist with one query, "baseline widely available on <date>".
+// Pinning the date keeps a rebuild from changing on its own. npm run beta and npm run release
+// run this before they build.
 import { realpathSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -26,6 +27,13 @@ export function withBrowserTargetDate(pkg, date) {
 	};
 }
 
+// Whether a string is a real calendar date written as YYYY-MM-DD. 2027-02-30 is not.
+export function isDate(date) {
+	const parsed = new Date(`${date}T00:00:00Z`);
+
+	return /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(date);
+}
+
 // Today's date as YYYY-MM-DD, in local time.
 function today() {
 	const now = new Date();
@@ -37,7 +45,7 @@ function today() {
 async function main(args) {
 	const date = args[0] ?? today();
 
-	if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+	if (!isDate(date)) {
 		throw new Error(`Expected a date like 2027-03-01, got "${date}".`);
 	}
 
