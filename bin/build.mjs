@@ -105,7 +105,7 @@ export async function buildCss() {
 			for (const warning of result.warnings()) {
 				console.warn(`Warning: ${out}: ${warning}`);
 			}
-			if (result.css.startsWith('﻿')) {
+			if (result.css.startsWith('\uFEFF')) {
 				throw new Error(`${out} starts with a byte-order mark`);
 			}
 			return { out, css: result.css };
