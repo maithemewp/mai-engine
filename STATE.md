@@ -12,7 +12,8 @@ Updated: 2026-12-08 by Claude
 
 ## Next
 1. Beta soak for 2.42.0-beta.3. Mike decides when 2.42.0 goes to production. Version bump and tag only on his word.
-2. `conventions.sh` still flags mai-engine: `.gitignore` lacks the fleet vendor allowlist, and there is no PHPStan setup or `config.platform.php` pin. Each is its own commit, on Mike's word.
+2. On develop after beta.3, for the next beta: the grid cache no longer lets core file a list it served (`fd478653f`, fixes meta-sorted grids such as Trending rebuilding their old order); PHPStan at level 5 from the `tests/` project (`composer stan`, baseline 294); fleet `.gitignore` anchors and the `config.platform.php` 8.1 pin.
+3. `conventions.sh` still flags mai-engine's PHPStan as non-fleet (it runs from `tests/` in `tests.yml`, since the root install needs the ACF license). Adding an exception there is Mike's call; auto mode blocked the edit.
 3. Mike decides on the grid focus ring (in `TODO.md`). Today a focused grid shows the theme's faint 1px grey outline.
 4. Before release, check archive Load More on a post type archive Genesis renders itself, and the FacetWP pager on a site that runs FacetWP.
 5. After the release: mai-reactions and mai-collections add their `should_count` callbacks; the Mai Load More sweep (delete the plugin, purge page caches and CDN, check child themes for `button.mai-load-more`, archive the repo).
