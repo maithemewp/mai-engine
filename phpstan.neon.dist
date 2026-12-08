@@ -1,0 +1,28 @@
+includes:
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+    paths:
+        - mai-engine.php
+        - lib
+        - config
+    bootstrapFiles:
+        - tests/vendor/php-stubs/wordpress-stubs/wordpress-stubs.php
+        - tests/vendor/php-stubs/genesis-stubs/genesis-stubs.php
+        - tests/vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
+        - tests/vendor/php-stubs/wp-cli-stubs/wp-cli-stubs.php
+        - tests/phpstan-constants.php
+    # Site-specific, so analyse them as any string rather than the placeholder value.
+    dynamicConstantNames:
+        - WP_CONTENT_DIR
+        - GENESIS_ADMIN_IMAGES_URL
+    # Only the vendor packages committed to the repo, so a local vendor/ with dev
+    # tools installed scans the same symbols as a bare CI checkout.
+    scanDirectories:
+        - vendor/afragen
+        - vendor/maithemewp
+        - vendor/proteusthemes
+        - vendor/wpengine
+        - vendor/yahnis-elsts
+        - packages/kirki

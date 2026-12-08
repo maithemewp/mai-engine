@@ -31,6 +31,7 @@ Node comes from `.nvmrc` (`nvm use`), then `npm ci`. Nothing is installed global
 
 - `composer test-unit`, then `composer test-integration -- --order-by=random`. Never run two integration runs at once: a targeted run reinstalls the shared test DB.
 - `npm run test:build` for the build.
+- `composer stan` runs PHPStan (level 5, baseline in `phpstan-baseline.neon`) from the `tests/` Composer project, not the fleet's root setup, because a root `composer install` needs the ACF Pro license and private repos that CI has no secrets for.
 - Deployable check, as three commands: `git worktree add --detach /tmp/tp-guard HEAD`, then `php vendor/bin/deployable-guard check --root=/tmp/tp-guard`, then `git worktree remove --force /tmp/tp-guard`.
 - The integration harness cannot run `Mai_Grid::render()` and does not load Genesis, and it never loads `lib/functions/deprecated.php`. Test grids through `get_query()` and pure builders; check markup on a local site.
 - `phpcs.xml.dist` errors out (`minimum_supported_version`); `php vendor/bin/phpcs --standard=WordPress <file>` works.

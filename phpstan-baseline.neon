@@ -1,0 +1,1411 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Parameter \#1 \$element of function mai_is_element_hidden expects bool, string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: config/_default.php
+
+		-
+			message: '#^Function mai_exclusive_remove_after_header_menu_alignment_css\(\) with return type void returns array but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: config/exclusive.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$customizer$#'
+			identifier: parameter.notFound
+			count: 1
+			path: config/exclusive.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$customizer$#'
+			identifier: parameter.notFound
+			count: 1
+			path: config/sleek.php
+
+		-
+			message: '#^Function esc_html invoked with 2 parameters, 1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: lib/admin/admin-menu.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: lib/admin/admin-menu.php
+
+		-
+			message: '#^Parameter \#7 \$position of function add_menu_page expects float\|int\|null, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/admin/admin-menu.php
+
+		-
+			message: '#^Offset ''slug'' on list in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: lib/admin/dependencies.php
+
+		-
+			message: '#^Function mai_admin_body_classes\(\) should return array but returns string\.$#'
+			identifier: return.type
+			count: 1
+			path: lib/admin/editor.php
+
+		-
+			message: '#^Parameter \#2 \$existing of function mai_add_classes expects string, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/admin/editor.php
+
+		-
+			message: '#^Cannot access offset ''post_type'' on WP_Screen\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: lib/admin/hide-elements.php
+
+		-
+			message: '#^Cannot access offset ''taxonomy'' on WP_Screen\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: lib/admin/hide-elements.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: lib/admin/notices.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: lib/admin/page-header.php
+
+		-
+			message: '#^Function mai_setup_wizard_welcome_step_description\(\) should return string but returns array\.$#'
+			identifier: return.type
+			count: 1
+			path: lib/admin/setup-wizard.php
+
+		-
+			message: '#^Offset ''demos'' on list in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: lib/admin/setup-wizard.php
+
+		-
+			message: '#^Property WP_Post\:\:\$ID \(int\<0, max\>\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 3
+			path: lib/admin/setup-wizard.php
+
+		-
+			message: '#^Property WP_Term\:\:\$term_id \(int\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: lib/admin/setup-wizard.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 2
+			path: lib/admin/setup-wizard.php
+
+		-
+			message: '#^Parameter \#2 \$force of function mai_import_template_part expects string\|false, true given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/admin/template-parts.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 2
+			path: lib/admin/template-parts.php
+
+		-
+			message: '#^Variable \$message might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: lib/admin/template-parts.php
+
+		-
+			message: '#^Call to function is_wp_error\(\) with int\<0, max\> will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: lib/admin/upgrade.php
+
+		-
+			message: '#^Function mai_upgrade_2_11_0\(\) with return type void returns true but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: lib/admin/upgrade.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 2
+			path: lib/admin/upgrade.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: lib/admin/upgrade.php
+
+		-
+			message: '#^Result of function mai_upgrade_2_11_0 \(void\) is used\.$#'
+			identifier: function.void
+			count: 1
+			path: lib/admin/upgrade.php
+
+		-
+			message: '#^Ternary operator condition is always false\.$#'
+			identifier: ternary.alwaysFalse
+			count: 1
+			path: lib/admin/upgrade.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: lib/blocks/in-the-loop.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$block$#'
+			identifier: parameter.notFound
+			count: 1
+			path: lib/blocks/in-the-loop.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$instance$#'
+			identifier: parameter.notFound
+			count: 1
+			path: lib/blocks/in-the-loop.php
+
+		-
+			message: '#^Method Mai_Column\:\:get_parent_args\(\) with return type void returns array\<string, mixed\> but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: lib/classes/class-mai-column.php
+
+		-
+			message: '#^Method Mai_Column\:\:get_parent_args\(\) with return type void returns mixed but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: lib/classes/class-mai-column.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$block$#'
+			identifier: parameter.notFound
+			count: 1
+			path: lib/classes/class-mai-column.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$preview$#'
+			identifier: parameter.notFound
+			count: 1
+			path: lib/classes/class-mai-column.php
+
+		-
+			message: '#^Parameter \#1 \$args of function mai_columns_get_arrangement expects array, null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/classes/class-mai-column.php
+
+		-
+			message: '#^Property Mai_Column\:\:\$parent \(array\) does not accept null\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: lib/classes/class-mai-column.php
+
+		-
+			message: '#^Result of method Mai_Column\:\:get_parent_args\(\) \(void\) is used\.$#'
+			identifier: method.void
+			count: 1
+			path: lib/classes/class-mai-column.php
+
+		-
+			message: '#^Function remove_filter invoked with 4 parameters, 2\-3 required\.$#'
+			identifier: arguments.count
+			count: 2
+			path: lib/classes/class-mai-entry.php
+
+		-
+			message: '#^Method Mai_Entry\:\:get_custom_content\(\) should return string but empty return statement found\.$#'
+			identifier: return.empty
+			count: 2
+			path: lib/classes/class-mai-entry.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$breakpoints\)\: Unexpected token "\$breakpoints", expected type at offset 34 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: lib/classes/class-mai-entry.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$context\)\: Unexpected token "\$context", expected type at offset 30 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: lib/classes/class-mai-entry.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$id\)\: Unexpected token "\$id", expected type at offset 25 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: lib/classes/class-mai-entry.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$image_id\)\: Unexpected token "\$image_id", expected type at offset 31 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: lib/classes/class-mai-entry.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$image_size\)\: Unexpected token "\$image_size", expected type at offset 33 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: lib/classes/class-mai-entry.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$index\)\: Unexpected token "\$index", expected type at offset 28 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: lib/classes/class-mai-entry.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$link_entry\)\: Unexpected token "\$link_entry", expected type at offset 27 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: lib/classes/class-mai-entry.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$title\)\: Unexpected token "\$title", expected type at offset 28 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: lib/classes/class-mai-entry.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$title_attr\)\: Unexpected token "\$title_attr", expected type at offset 38 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: lib/classes/class-mai-entry.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$type\)\: Unexpected token "\$type", expected type at offset 27 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: lib/classes/class-mai-entry.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$url\)\: Unexpected token "\$url", expected type at offset 26 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: lib/classes/class-mai-entry.php
+
+		-
+			message: '#^Parameter \#1 \$element of function mai_is_element_hidden expects bool, string given\.$#'
+			identifier: argument.type
+			count: 8
+			path: lib/classes/class-mai-entry.php
+
+		-
+			message: '#^Access to an undefined property WP_Query\:\:\$mai_grid_keep\.$#'
+			identifier: property.notFound
+			count: 1
+			path: lib/classes/class-mai-grid.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: lib/classes/class-mai-grid.php
+
+		-
+			message: '#^Method Mai_Grid\:\:get_query\(\) should return WP_Query\|WP_Term_Query\|false but empty return statement found\.$#'
+			identifier: return.empty
+			count: 2
+			path: lib/classes/class-mai-grid.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$args\)\: Unexpected token "\$args", expected type at offset 27 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: lib/classes/class-mai-grid.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$query\)\: Unexpected token "\$query", expected type at offset 28 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: lib/classes/class-mai-grid.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$query_args\)\: Unexpected token "\$query_args", expected type at offset 33 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: lib/classes/class-mai-grid.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$type\)\: Unexpected token "\$type", expected type at offset 27 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: lib/classes/class-mai-grid.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: lib/classes/class-mai-grid.php
+
+		-
+			message: '#^While loop condition is always true\.$#'
+			identifier: while.alwaysTrue
+			count: 1
+			path: lib/classes/class-mai-grid.php
+
+		-
+			message: '#^Offset ''Version'' on array\{Name\: string, PluginURI\: string, Version\: string, Description\: string, Author\: string, AuthorURI\: string, TextDomain\: string, DomainPath\: string, \.\.\.\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: lib/classes/class-mai-plugins.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: lib/classes/class-mai-plugins.php
+
+		-
+			message: '#^Access to an undefined property WP_Query\:\:\$mai_optimize\.$#'
+			identifier: property.notFound
+			count: 3
+			path: lib/classes/class-mai-post-grid-query-optimizer.php
+
+		-
+			message: '#^Access to an undefined property WP_Query\:\:\$mai_optimize_first\.$#'
+			identifier: property.notFound
+			count: 1
+			path: lib/classes/class-mai-post-grid-query-optimizer.php
+
+		-
+			message: '#^Access to an undefined property WP_Query\:\:\$mai_optimize_ready\.$#'
+			identifier: property.notFound
+			count: 2
+			path: lib/classes/class-mai-post-grid-query-optimizer.php
+
+		-
+			message: '#^Access to an undefined property WP_Query\:\:\$mai_optimize_request\.$#'
+			identifier: property.notFound
+			count: 2
+			path: lib/classes/class-mai-post-grid-query-optimizer.php
+
+		-
+			message: '#^Access to an undefined property WP_Query\:\:\$mai_optimize_search\.$#'
+			identifier: property.notFound
+			count: 2
+			path: lib/classes/class-mai-post-grid-query-optimizer.php
+
+		-
+			message: '#^Cannot access property \$posts on class\-string\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: lib/classes/class-mai-post-grid-query-optimizer.php
+
+		-
+			message: '#^Instanceof between WP_Meta_Query and WP_Meta_Query will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: lib/classes/class-mai-post-grid-query-optimizer.php
+
+		-
+			message: '#^Access to an undefined property WP_Query\:\:\$mai_cache_store_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: lib/classes/class-mai-query-cache.php
+
+		-
+			message: '#^Access to an undefined property WP_Query\:\:\$mai_cache_store_version\.$#'
+			identifier: property.notFound
+			count: 3
+			path: lib/classes/class-mai-query-cache.php
+
+		-
+			message: '#^Access to an undefined property WP_Query\:\:\$mai_grid_kept\.$#'
+			identifier: property.notFound
+			count: 1
+			path: lib/classes/class-mai-query-cache.php
+
+		-
+			message: '#^Access to an undefined property WP_Query\:\:\$mai_grid_kept_primed\.$#'
+			identifier: property.notFound
+			count: 1
+			path: lib/classes/class-mai-query-cache.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: lib/classes/class-mai-query-cache.php
+
+		-
+			message: '#^Parameter \#1 \$step of method Mai_Setup_Wizard_Steps\:\:render\(\) expects string, Mai_Setup_Wizard_Steps given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/classes/class-mai-setup-wizard-admin.php
+
+		-
+			message: '#^Call to function is_string\(\) with non\-falsy\-string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: lib/classes/class-mai-setup-wizard-demos.php
+
+		-
+			message: '#^Method Mai_Setup_Wizard_Demos\:\:get_chosen_demo\(\) should return array but returns string\.$#'
+			identifier: return.type
+			count: 2
+			path: lib/classes/class-mai-setup-wizard-demos.php
+
+		-
+			message: '#^Call to function is_wp_error\(\) with stdClass will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: lib/classes/class-mai-setup-wizard-importer.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: lib/classes/class-mai-setup-wizard-importer.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between ''array'' and ''array'' will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 1
+			path: lib/classes/class-mai-setup-wizard-importer.php
+
+		-
+			message: '#^Variable \$val in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: lib/classes/class-mai-setup-wizard-importer.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: lib/classes/class-mai-setup-wizard-steps.php
+
+		-
+			message: '#^Method Mai_Setup_Wizard_Steps\:\:add_steps\(\) should return array but empty return statement found\.$#'
+			identifier: return.empty
+			count: 1
+			path: lib/classes/class-mai-setup-wizard-steps.php
+
+		-
+			message: '#^Offset ''continue_text'' does not exist on string\.$#'
+			identifier: offsetAccess.notFound
+			count: 2
+			path: lib/classes/class-mai-setup-wizard-steps.php
+
+		-
+			message: '#^Offset ''continue_url'' does not exist on string\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: lib/classes/class-mai-setup-wizard-steps.php
+
+		-
+			message: '#^Offset ''description'' does not exist on string\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: lib/classes/class-mai-setup-wizard-steps.php
+
+		-
+			message: '#^Offset ''error_message'' does not exist on string\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: lib/classes/class-mai-setup-wizard-steps.php
+
+		-
+			message: '#^Offset ''fields'' does not exist on string\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: lib/classes/class-mai-setup-wizard-steps.php
+
+		-
+			message: '#^Offset ''id'' does not exist on string\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: lib/classes/class-mai-setup-wizard-steps.php
+
+		-
+			message: '#^Offset ''loading_text'' does not exist on string\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: lib/classes/class-mai-setup-wizard-steps.php
+
+		-
+			message: '#^Offset ''skip_text'' does not exist on string\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: lib/classes/class-mai-setup-wizard-steps.php
+
+		-
+			message: '#^Offset ''skip_url'' does not exist on string\.$#'
+			identifier: offsetAccess.notFound
+			count: 3
+			path: lib/classes/class-mai-setup-wizard-steps.php
+
+		-
+			message: '#^Offset ''success_message'' does not exist on string\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: lib/classes/class-mai-setup-wizard-steps.php
+
+		-
+			message: '#^Offset ''title'' does not exist on string\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: lib/classes/class-mai-setup-wizard-steps.php
+
+		-
+			message: '#^Parameter \#1 \$field of method Mai_Setup_Wizard_Fields\:\:render\(\) expects array, Mai_Setup_Wizard_Fields given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/classes/class-mai-setup-wizard-steps.php
+
+		-
+			message: '#^Parameter \#1 \$key of method Mai_Setup_Wizard_Demos\:\:get_demo\(\) expects string, array given\.$#'
+			identifier: argument.type
+			count: 2
+			path: lib/classes/class-mai-setup-wizard-steps.php
+
+		-
+			message: '#^Parameter \#1 \$text of function esc_attr_e expects literal\-string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/classes/class-mai-setup-wizard-steps.php
+
+		-
+			message: '#^Parameter \#1 \$config_id of class Kirki\\Field\\Repeater constructor expects string, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/customize/colors.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(int\<0, max\>\)\: mixed\)\|null, ''mai_get_unit_value'' given\.$#'
+			identifier: argument.type
+			count: 4
+			path: lib/customize/logo.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: lib/customize/output.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: lib/customize/output.php
+
+		-
+			message: '#^Parameter \#1 \$value of function mai_get_unit_value expects string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/customize/output.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between '''' and ''\-INF''\|''INF''\|''NAN''\|\(numeric\-string&uppercase\-string\) will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: lib/customize/output.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: lib/customize/setup.php
+
+		-
+			message: '#^Parameter \#1 \$str of function sanitize_text_field expects string, true given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/fields/grid-display.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 2
+			path: lib/fields/wp-query.php
+
+		-
+			message: '#^Parameter \#1 \$str of function sanitize_text_field expects string, bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/fields/wp-query.php
+
+		-
+			message: '#^Parameter \#1 \$taxonomy of function mai_get_term_choices_from_taxonomy expects string, true given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/fields/wp-query.php
+
+		-
+			message: '#^Parameter \#1 \$args of function get_terms expects array\{taxonomy\?\: array\<string\>\|string, object_ids\?\: array\<int\>\|int, orderby\?\: string, order\?\: string, hide_empty\?\: bool\|int, include\?\: array\<int\>\|string, exclude\?\: array\<int\>\|string, exclude_tree\?\: array\<int\>\|string, \.\.\.\}, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/fields/wp-term-query.php
+
+		-
+			message: '#^Parameter \#2 \$deprecated of function get_terms expects '''', array\{hide_empty\: false, fields\: ''id\=\>name''\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/fields/wp-term-query.php
+
+		-
+			message: '#^Function mai_get_columns_atts\(\) should return string but returns array\.$#'
+			identifier: return.type
+			count: 1
+			path: lib/functions/columns.php
+
+		-
+			message: '#^Call to function is_numeric\(\) with float\|int\|numeric\-string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: lib/functions/deprecated.php
+
+		-
+			message: '#^Elseif condition is always false\.$#'
+			identifier: elseif.alwaysFalse
+			count: 1
+			path: lib/functions/deprecated.php
+
+		-
+			message: '#^Function mai_get_color\(\) should return string but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: lib/functions/deprecated.php
+
+		-
+			message: '#^Function mai_get_cover_image_html\(\) should return string but empty return statement found\.$#'
+			identifier: return.empty
+			count: 1
+			path: lib/functions/deprecated.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WP_Screen and ''is_block_editor'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: lib/functions/enqueue.php
+
+		-
+			message: '#^PHPDoc tag @param has invalid value \(array The styles config\.\)\: Unexpected token "The", expected variable at offset 79 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: lib/functions/enqueue.php
+
+		-
+			message: '#^Cannot assign offset ''class'' to string\.$#'
+			identifier: offsetAssign.dimType
+			count: 1
+			path: lib/functions/entries.php
+
+		-
+			message: '#^Offset ''class'' does not exist on string\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: lib/functions/entries.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$query_args$#'
+			identifier: parameter.notFound
+			count: 1
+			path: lib/functions/entries.php
+
+		-
+			message: '#^Call to static method get_instance\(\) on an unknown class Kirki_Fonts\.$#'
+			identifier: class.notFound
+			count: 1
+			path: lib/functions/fonts.php
+
+		-
+			message: '#^Function mai_maybe_get_bold_variant\(\) should return int\|string but returns false\.$#'
+			identifier: return.type
+			count: 1
+			path: lib/functions/fonts.php
+
+		-
+			message: '#^Function mai_maybe_get_bolditalic_variant\(\) never returns int so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: lib/functions/fonts.php
+
+		-
+			message: '#^Function mai_maybe_get_italic_variant\(\) should return int\|string but returns false\.$#'
+			identifier: return.type
+			count: 1
+			path: lib/functions/fonts.php
+
+		-
+			message: '#^Function mai_maybe_get_light_variant\(\) should return int\|string but returns false\.$#'
+			identifier: return.type
+			count: 1
+			path: lib/functions/fonts.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: lib/functions/fonts.php
+
+		-
+			message: '#^Call to function is_array\(\) with \*NEVER\* will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: lib/functions/helpers.php
+
+		-
+			message: '#^Call to function is_array\(\) with string will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: lib/functions/helpers.php
+
+		-
+			message: '#^Call to function is_null\(\) with string will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: lib/functions/helpers.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: lib/functions/helpers.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WP_Screen and ''is_block_editor'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: lib/functions/helpers.php
+
+		-
+			message: '#^Default value of the parameter \#2 \$id \(string\) of function mai_is_element_hidden\(\) is incompatible with type int\.$#'
+			identifier: parameter.defaultValue
+			count: 1
+			path: lib/functions/helpers.php
+
+		-
+			message: '#^Function mai_array_map_recursive\(\) should return array but returns false\.$#'
+			identifier: return.type
+			count: 1
+			path: lib/functions/helpers.php
+
+		-
+			message: '#^Function mai_fraction_to_percent\(\) with return type void returns string but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: lib/functions/helpers.php
+
+		-
+			message: '#^Function mai_get_block_setting_info_link\(\) should return int but returns string\.$#'
+			identifier: return.type
+			count: 1
+			path: lib/functions/helpers.php
+
+		-
+			message: '#^Function mai_get_width_height_attribute\(\) should return int but returns string\.$#'
+			identifier: return.type
+			count: 2
+			path: lib/functions/helpers.php
+
+		-
+			message: '#^Function mai_has_string\(\) should return string but returns bool\.$#'
+			identifier: return.type
+			count: 1
+			path: lib/functions/helpers.php
+
+		-
+			message: '#^Function mai_has_string\(\) should return string but returns false\.$#'
+			identifier: return.type
+			count: 2
+			path: lib/functions/helpers.php
+
+		-
+			message: '#^Function mai_has_string\(\) should return string but returns true\.$#'
+			identifier: return.type
+			count: 1
+			path: lib/functions/helpers.php
+
+		-
+			message: '#^Function mai_has_woocommerce_block\(\) should return bool but returns string\.$#'
+			identifier: return.type
+			count: 1
+			path: lib/functions/helpers.php
+
+		-
+			message: '#^Function mai_is_in_dev_mode\(\) should return string but returns bool\.$#'
+			identifier: return.type
+			count: 1
+			path: lib/functions/helpers.php
+
+		-
+			message: '#^Parameter \#1 \$element of function mai_is_element_hidden expects bool, string given\.$#'
+			identifier: argument.type
+			count: 7
+			path: lib/functions/helpers.php
+
+		-
+			message: '#^Function mai_get_icon\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: lib/functions/icons.php
+
+		-
+			message: '#^Function mai_get_icon\(\) should return string\|null but empty return statement found\.$#'
+			identifier: return.empty
+			count: 1
+			path: lib/functions/icons.php
+
+		-
+			message: '#^Binary operation "/" between int and string results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: lib/functions/images.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: lib/functions/images.php
+
+		-
+			message: '#^Function mai_get_single_image_orientation_choices\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: lib/functions/images.php
+
+		-
+			message: '#^Offset ''sizes'' on array\{src\: string, srcset\: '''', sizes\: ''''\} in empty\(\) always exists and is always falsy\.$#'
+			identifier: empty.offset
+			count: 1
+			path: lib/functions/images.php
+
+		-
+			message: '#^Offset ''sizes'' on array\{src\: string, srcset\: non\-falsy\-string, sizes\: ''''\} in empty\(\) always exists and is always falsy\.$#'
+			identifier: empty.offset
+			count: 1
+			path: lib/functions/images.php
+
+		-
+			message: '#^PHPDoc tag @param has invalid value \(int\|WP_Term\)\: Unexpected token "\\n \*", expected variable at offset 80 on line 6$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: lib/functions/images.php
+
+		-
+			message: '#^Parameter \#1 \$value of function mai_get_unit_value expects string, int\<1, max\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: lib/functions/images.php
+
+		-
+			message: '#^Parameter \#2 \$post_id of function genesis_get_custom_field expects int\|null, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/functions/layout.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: lib/functions/layout.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: lib/functions/loop.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: lib/functions/performance.php
+
+		-
+			message: '#^Function edd_price not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: lib/functions/shortcodes.php
+
+		-
+			message: '#^Function mai_content_shortcode\(\) should return string but empty return statement found\.$#'
+			identifier: return.empty
+			count: 1
+			path: lib/functions/shortcodes.php
+
+		-
+			message: '#^Function mai_menu_shortcode\(\) should return string but empty return statement found\.$#'
+			identifier: return.empty
+			count: 1
+			path: lib/functions/shortcodes.php
+
+		-
+			message: '#^Function mai_price_shortcode\(\) should return string but empty return statement found\.$#'
+			identifier: return.empty
+			count: 2
+			path: lib/functions/shortcodes.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$attr$#'
+			identifier: parameter.notFound
+			count: 1
+			path: lib/functions/shortcodes.php
+
+		-
+			message: '#^Parameter \#1 \$str of function sanitize_text_field expects string, array\<int\<0, max\>, string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/functions/shortcodes.php
+
+		-
+			message: '#^Call to function is_wp_error\(\) with int\<0, max\> will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 2
+			path: lib/functions/templates.php
+
+		-
+			message: '#^Function mai_import_template_parts\(\) should return string but returns array\<\(int\|string\)\>\.$#'
+			identifier: return.type
+			count: 1
+			path: lib/functions/templates.php
+
+		-
+			message: '#^Parameter \#1 \$block of function filter_block_kses expects WP_Block_Parser_Block, array given\.$#'
+			identifier: argument.type
+			count: 3
+			path: lib/functions/templates.php
+
+		-
+			message: '#^Parameter \#1 \$post_id of function wp_trash_post expects int, array given\.$#'
+			identifier: argument.type
+			count: 2
+			path: lib/functions/templates.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: lib/functions/templates.php
+
+		-
+			message: '#^Binary operation "/" between string and 2 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: lib/functions/utilities.php
+
+		-
+			message: '#^Call to function is_string\(\) with non\-falsy\-string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: lib/functions/utilities.php
+
+		-
+			message: '#^Function mai_get_avatar\(\) should return string but empty return statement found\.$#'
+			identifier: return.empty
+			count: 2
+			path: lib/functions/utilities.php
+
+		-
+			message: '#^Function mai_get_dom_first_child\(\) should return DOMElement but returns false\.$#'
+			identifier: return.type
+			count: 1
+			path: lib/functions/utilities.php
+
+		-
+			message: '#^Function mai_get_header_shrink_offset\(\) should return int but returns float\.$#'
+			identifier: return.type
+			count: 2
+			path: lib/functions/utilities.php
+
+		-
+			message: '#^Function mai_get_menu\(\) should return string but empty return statement found\.$#'
+			identifier: return.empty
+			count: 1
+			path: lib/functions/utilities.php
+
+		-
+			message: '#^Function mai_get_post_content\(\) should return string but empty return statement found\.$#'
+			identifier: return.empty
+			count: 1
+			path: lib/functions/utilities.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 2
+			path: lib/functions/utilities.php
+
+		-
+			message: '#^Offset ''updated_only'' on non\-empty\-array in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: lib/functions/utilities.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: lib/functions/utilities.php
+
+		-
+			message: '#^Offset 1 on array\{string, int, int, bool\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: lib/functions/utilities.php
+
+		-
+			message: '#^Offset 2 on array\{string, int, int, bool\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: lib/functions/utilities.php
+
+		-
+			message: '#^PHPDoc tag @param has invalid value \(int\|string The avatar size\. Accepts integer or unit value; 20px, 1em, etc\.\)\: Unexpected token "The", expected variable at offset 117 on line 7$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: lib/functions/utilities.php
+
+		-
+			message: '#^PHPDoc tag @param has invalid value \(int\|string The user ID or ''current''\.\)\: Unexpected token "The", expected variable at offset 70 on line 6$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: lib/functions/utilities.php
+
+		-
+			message: '#^PHPDoc tag @return has invalid value \(string;\)\: Unexpected token ";", expected TOKEN_HORIZONTAL_WS at offset 103 on line 6$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: lib/functions/utilities.php
+
+		-
+			message: '#^PHPDoc tag @var above a function has no effect\.$#'
+			identifier: varTag.misplaced
+			count: 1
+			path: lib/functions/utilities.php
+
+		-
+			message: '#^Parameter \#1 \$args of function wp_nav_menu expects array\{menu\?\: int\|string\|WP_Term, menu_class\?\: string, menu_id\?\: string, container\?\: string\|false, container_class\?\: string, container_id\?\: string, container_aria_label\?\: string, fallback_cb\?\: \(callable\(\)\: mixed\)\|false, \.\.\.\}, array\{container\: ''ul'', menu\: mixed, menu_class\: string, link_before\: string\|null, link_after\: string\|null, echo\: false, fallback_cb\: ''''\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/functions/utilities.php
+
+		-
+			message: '#^Parameter \#2 \$string of function explode expects string, float given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/functions/utilities.php
+
+		-
+			message: '#^Parameter \#3 \$length of function strncmp expects int, bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/functions/utilities.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: lib/functions/utilities.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: lib/functions/widgets.php
+
+		-
+			message: '#^Access to an undefined property WP_Post\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 1
+			path: lib/structure/amp.php
+
+		-
+			message: '#^Access to an undefined property WP_Post\:\:\$url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: lib/structure/amp.php
+
+		-
+			message: '#^Function mai_get_amp_menu\(\) should return string but returns null\.$#'
+			identifier: return.type
+			count: 1
+			path: lib/structure/amp.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$location$#'
+			identifier: parameter.notFound
+			count: 1
+			path: lib/structure/amp.php
+
+		-
+			message: '#^Function remove_action invoked with 4 parameters, 2\-3 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: lib/structure/archive.php
+
+		-
+			message: '#^Parameter \#1 \$element of function mai_is_element_hidden expects bool, string given\.$#'
+			identifier: argument.type
+			count: 4
+			path: lib/structure/archive.php
+
+		-
+			message: '#^Parameter \#1 \$element of function mai_is_element_hidden expects bool, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/structure/breadcrumbs.php
+
+		-
+			message: '#^Parameter \#1 \$element of function mai_is_element_hidden expects bool, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/structure/footer.php
+
+		-
+			message: '#^Function remove_filter invoked with 4 parameters, 2\-3 required\.$#'
+			identifier: arguments.count
+			count: 2
+			path: lib/structure/header.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: lib/structure/header.php
+
+		-
+			message: '#^Parameter \#1 \$element of function mai_is_element_hidden expects bool, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/structure/header.php
+
+		-
+			message: '#^Parameter \#2 \$icon_size of function mai_get_search_icon_form expects string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/structure/header.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 2
+			path: lib/structure/layout.php
+
+		-
+			message: '#^Parameter \#1 \$element of function mai_is_element_hidden expects bool, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/structure/layout.php
+
+		-
+			message: '#^Result of && is always true\.$#'
+			identifier: booleanAnd.alwaysTrue
+			count: 1
+			path: lib/structure/layout.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: lib/structure/layout.php
+
+		-
+			message: '#^Access to an undefined property WP_Post\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 1
+			path: lib/structure/menus.php
+
+		-
+			message: '#^Function mai_menu_mobile_defaults\(\) should return array but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: lib/structure/menus.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$defaults$#'
+			identifier: parameter.notFound
+			count: 1
+			path: lib/structure/menus.php
+
+		-
+			message: '#^Parameter \#1 \$element of function mai_is_element_hidden expects bool, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/structure/menus.php
+
+		-
+			message: '#^Function remove_action invoked with 4 parameters, 2\-3 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: lib/structure/page-header.php
+
+		-
+			message: '#^Parameter \#1 \$element of function mai_is_element_hidden expects bool, string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: lib/structure/page-header.php
+
+		-
+			message: '#^Function mai_adjacent_entry_link_thumbnail\(\) has invalid return type HTML\.$#'
+			identifier: class.notFound
+			count: 1
+			path: lib/structure/pagination.php
+
+		-
+			message: '#^Function mai_adjacent_entry_link_thumbnail\(\) never returns HTML so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: lib/structure/pagination.php
+
+		-
+			message: '#^Variable \$open might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: lib/structure/pagination.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: lib/structure/sidebar.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between ''content\-sidebar'' and ''sidebar\-content'' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: lib/structure/sidebar.php
+
+		-
+			message: '#^Parameter \#1 \$element of function mai_is_element_hidden expects bool, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/structure/template-parts.php
+
+		-
+			message: '#^Parameter \#1 \$element of function mai_is_element_hidden expects bool, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/structure/widget-areas.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$args$#'
+			identifier: parameter.notFound
+			count: 1
+			path: lib/support/easy-digital-downloads.php
+
+		-
+			message: '#^Function facetwp_display not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: lib/support/facetwp.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: lib/support/gravity-forms.php
+
+		-
+			message: '#^Function mai_learndash_all_course_steps_after\(\) has invalid return type voide\.$#'
+			identifier: class.notFound
+			count: 1
+			path: lib/support/learndash.php
+
+		-
+			message: '#^Function mai_learndash_all_course_steps_after\(\) should return voide but return statement is missing\.$#'
+			identifier: return.missing
+			count: 2
+			path: lib/support/learndash.php
+
+		-
+			message: '#^Function mai_learndash_content_tabs_after\(\) has invalid return type voide\.$#'
+			identifier: class.notFound
+			count: 1
+			path: lib/support/learndash.php
+
+		-
+			message: '#^Function mai_learndash_content_tabs_after\(\) should return voide but return statement is missing\.$#'
+			identifier: return.missing
+			count: 2
+			path: lib/support/learndash.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$course_id$#'
+			identifier: parameter.notFound
+			count: 2
+			path: lib/support/learndash.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$post_type$#'
+			identifier: parameter.notFound
+			count: 1
+			path: lib/support/learndash.php
+
+		-
+			message: '#^Function pll_get_post not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: lib/support/polylang.php
+
+		-
+			message: '#^Function mai_product_loop_start_columns\(\) should return string but returns array\.$#'
+			identifier: return.type
+			count: 2
+			path: lib/support/woocommerce.php
+
+		-
+			message: '#^Parameter \#1 \$element of function mai_is_element_hidden expects bool, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/support/woocommerce.php
+
+		-
+			message: '#^Parameter \#1 \$html of class WP_HTML_Tag_Processor constructor expects string, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/support/woocommerce.php
+
+		-
+			message: '#^Parameter \#1 \$value of function mai_get_unit_value expects string, \(float\|int\) given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/support/woocommerce.php
+
+		-
+			message: '#^Parameter \#2 \$context of function get_edit_post_link expects string, false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/support/woocommerce.php
+
+		-
+			message: '#^Instanceof between DOMElement and DOMElement will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: lib/support/wp-recipe-maker.php
+
+		-
+			message: '#^Parameter \#1 \$node of function mai_wprm_dom_convert_svgs expects DOMElement, DOMNode given\.$#'
+			identifier: argument.type
+			count: 1
+			path: lib/support/wp-recipe-maker.php
+
+		-
+			message: '#^Static property Mai_Engine\:\:\$instance \(Mai_Engine\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: mai-engine.php

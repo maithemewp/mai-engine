@@ -1,6 +1,6 @@
 name: Tests
 
-# Neither job runs a root `composer install`, so no ACF Pro credential is needed anywhere.
+# No job runs a root `composer install`, so no ACF Pro credential is needed anywhere.
 # A bare checkout plus `composer install -d tests` is sufficient: the plugin's runtime deps
 # are committed to vendor/, and only the test deps are resolved.
 #
@@ -39,6 +39,28 @@ jobs:
         run: |
           count=$(git ls-files tests/vendor | wc -l | tr -d ' ')
           test "$count" -eq 0 || { echo "tests/vendor has $count tracked files"; exit 1; }
+
+  phpstan:
+    # Lives here, not in the fleet's phpstan.yml: that workflow runs a root `composer install`,
+    # which needs the ACF Pro license and private repos this repo has no secrets for. PHPStan and
+    # the stubs come from the tests/ project instead, and the committed vendor/ supplies the rest.
+    name: PHPStan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - name: Install test dependencies
+        run: composer install -d tests --no-interaction --no-progress
+
+      - name: Run PHPStan
+        env:
+          COMPOSER_PROCESS_TIMEOUT: 0
+        run: composer stan -- --no-progress --error-format=github
 
   wp:
     name: WordPress (PHP 8.4)

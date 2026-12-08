@@ -71,6 +71,7 @@
     "test-setup": "composer install -d tests",
     "test-unit": "tests/vendor/bin/phpunit --testsuite unit --color=always",
     "test-integration": "tests/vendor/bin/phpunit --configuration tests/phpunit/integration/phpunit.xml.dist --color=always",
+    "stan": "tests/vendor/bin/phpstan analyse --memory-limit=1G",
     "test": [
       "@test-unit",
       "@test-integration"
