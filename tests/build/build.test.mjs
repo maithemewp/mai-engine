@@ -1,0 +1,132 @@
+// Checks for bin/build.mjs and the files it writes. Run with `npm run test:build`.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ROOT, cssEntries, jsEntries } from '../../bin/build.mjs';
+
+const TEST_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const at = (rel) => path.join(ROOT, rel);
+
+// Lists every file under a folder, recursively, as absolute paths.
+const filesIn = async (dir) => (await readdir(dir, { recursive: true, withFileTypes: true }))
+	.filter((entry) => entry.isFile())
+	.map((entry) => path.join(entry.parentPath, entry.name));
+
+const scssCount = async (dir) => (await readdir(at(dir)))
+	.filter((name) => name.endsWith('.scss') && !name.startsWith('_')).length;
+
+test('entries_discover_folders', async () => {
+	const entries = await cssEntries();
+
+	assert.deepEqual(entries.find((e) => e.src === 'assets/scss/themes/pure.scss'), { src: 'assets/scss/themes/pure.scss', out: 'assets/css/themes/pure.min.css', rem: true });
+	assert.deepEqual(entries.find((e) => e.src === 'assets/scss/plugins/kirki.scss'), { src: 'assets/scss/plugins/kirki.scss', out: 'assets/css/kirki.min.css', rem: true });
+	assert.deepEqual(entries.find((e) => e.src === 'assets/scss/editor.scss'), { src: 'assets/scss/editor.scss', out: 'assets/css/editor.min.css', rem: false });
+
+	const expected = 12 + await scssCount('assets/scss/themes') + await scssCount('assets/scss/plugins');
+	assert.equal(entries.length, expected);
+
+	const outs = entries.map((e) => e.out);
+	assert.equal(new Set(outs).size, outs.length, 'an output path repeats');
+});
+
+test('every_output_exists', async () => {
+	const { plain, blocks } = await jsEntries();
+	const plainOuts = plain.map((src) => `assets/js/min/${path.basename(src, '.js')}.min.js`);
+	const outs = [...(await cssEntries()).map((e) => e.out), ...plainOuts, blocks.out];
+
+	assert.equal(plain.length, (await readdir(at('assets/js'))).filter((name) => name.endsWith('.js')).length);
+
+	for (const out of outs) {
+		assert.ok(existsSync(at(out)), `missing ${out}`);
+	}
+});
+
+test('no_bom', async () => {
+	for (const file of await filesIn(at('assets/css'))) {
+		const head = (await readFile(file)).subarray(0, 3);
+		assert.notDeepEqual([...head], [0xef, 0xbb, 0xbf], `${file} starts with a byte-order mark`);
+	}
+});
+
+test('no_source_maps', async () => {
+	assert.ok(!existsSync(at('assets/js/min/blocks.js.map')), 'blocks.js.map still exists');
+
+	for (const file of await filesIn(at('assets/js/min'))) {
+		assert.ok(!(await readFile(file, 'utf8')).includes('sourceMappingURL'), `${file} links a source map`);
+	}
+});
+
+test('globals_survive', async () => {
+	const document = {
+		getElementsByTagName: () => [{}],
+		querySelectorAll: () => [],
+	};
+	const context = vm.createContext({ document, window: {} });
+
+	vm.runInContext(await readFile(at('assets/js/min/global.min.js'), 'utf8'), context);
+
+	assert.equal(vm.runInContext('typeof maiToggleAriaValues', context), 'function');
+});
+
+test('blocks_run_with_wp_globals_only', async () => {
+	const namespaces = [];
+	const filters = [];
+	const component = () => null;
+	const wp = {
+		hooks: {
+			addFilter: (hook, namespace, callback) => {
+				namespaces.push(namespace);
+				filters.push({ hook, callback });
+			},
+		},
+		element: { createElement: () => ({}), Fragment: component },
+		components: { PanelBody: component, BaseControl: component, ButtonGroup: component, Button: component, SelectControl: component },
+		compose: { createHigherOrderComponent: (mapper) => mapper },
+		blockEditor: { InspectorControls: component },
+		i18n: { __: (text) => text },
+	};
+	const context = vm.createContext({ wp });
+	const code = await readFile(at('assets/js/min/blocks.js'), 'utf8');
+
+	assert.doesNotThrow(() => vm.runInContext(code, context));
+	assert.deepEqual(namespaces, [
+		'mai-engine/attribute/layout-settings',
+		'mai-engine/with-layout-settings',
+		'mai-engine/with-max-width-settings',
+		'mai-engine/with-spacing-settings',
+		'mai-engine/with-margin-settings',
+		'mai-engine/add-custom-attributes',
+	]);
+
+	// Render each editor wrapper once, so JSX runs too. It must go through wp.element, not React.
+	const props = { name: 'core/group', attributes: {}, setAttributes: () => {} };
+	for (const { hook, callback } of filters.filter((filter) => filter.hook !== 'blocks.registerBlockType')) {
+		assert.doesNotThrow(() => callback(component)(props), hook);
+	}
+});
+
+test('runs_from_another_folder', async () => {
+	assert.equal(ROOT, TEST_ROOT);
+
+	const elsewhere = await mkdtemp(path.join(os.tmpdir(), 'mai-build-'));
+	try {
+		const run = spawnSync(process.execPath, [at('bin/build.mjs'), 'css'], { cwd: elsewhere, encoding: 'utf8' });
+		assert.equal(run.status, 0, run.stderr);
+		assert.deepEqual(await readdir(elsewhere), []);
+	} finally {
+		await rm(elsewhere, { recursive: true, force: true });
+	}
+});
+
+test('browser_target_pinned', async () => {
+	const pkg = JSON.parse(await readFile(at('package.json'), 'utf8'));
+
+	assert.equal(pkg.browserslist.length, 1);
+	assert.match(pkg.browserslist[0], /^baseline widely available on \d{4}-\d{2}-\d{2}$/);
+});

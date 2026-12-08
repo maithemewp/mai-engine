@@ -1,15 +1,6 @@
 /**
- * To rebuild this script you need to run:
-npm install
-npm run blocks
- *
- * Since we're using gulp 3 still you may need to force NPM version:
-export NVM_DIR="$HOME/.nvm"
-[ -s "/usr/local/opt/nvm/nvm.sh" ] && . "/usr/local/opt/nvm/nvm.sh"
-nvm use 11.15.0
-find . -name ".DS_Store" -delete
+ * To rebuild this script run `npm run build:js`.
  */
-import assign from 'lodash.assign';
 
 const { __ }                         = wp.i18n;
 const { createHigherOrderComponent } = wp.compose;
@@ -55,12 +46,12 @@ const enableMarginSettingsBlocks = [
 const addLayoutControlAttribute = ( settings, name ) => {
 	if ( enableLayoutSettingsBlocks.includes( name ) ) {
 		/**
-		 * Use Lodash's assign to gracefully handle if attributes are undefined.
+		 * Merge into the existing attributes, or a new object if there are none.
 		 *
 		 * TODO: These should be named spacingTop not verticalSpacingTop since left/right aren't vertical.
 		 * I wonder if it's too late to change and safely deprecate?
 		 */
-		settings.attributes = assign( settings.attributes, {
+		settings.attributes = Object.assign( settings.attributes ?? {}, {
 			contentWidth: {
 				type: 'string',
 				default: '',
@@ -90,9 +81,9 @@ const addLayoutControlAttribute = ( settings, name ) => {
 
 	if ( enableMaxWidthSettingsBlocks.includes( name ) ) {
 		/**
-		 * Use Lodash's assign to gracefully handle if attributes are undefined.
+		 * Merge into the existing attributes, or a new object if there are none.
 		 */
-		settings.attributes = assign( settings.attributes, {
+		settings.attributes = Object.assign( settings.attributes ?? {}, {
 			maxWidth: {
 				type: 'string',
 				default: '',
@@ -106,9 +97,9 @@ const addLayoutControlAttribute = ( settings, name ) => {
 
 	if ( enableSpacingSettingsBlocks.includes( name ) ) {
 		/**
-		 * Use Lodash's assign to gracefully handle if attributes are undefined.
+		 * Merge into the existing attributes, or a new object if there are none.
 		 */
-		settings.attributes = assign( settings.attributes, {
+		settings.attributes = Object.assign( settings.attributes ?? {}, {
 			spacingTop: {
 				type: 'string',
 				default: '',
@@ -122,9 +113,9 @@ const addLayoutControlAttribute = ( settings, name ) => {
 
 	if ( enableMarginSettingsBlocks.includes( name ) ) {
 		/**
-		 * Use Lodash's assign to gracefully handle if attributes are undefined.
+		 * Merge into the existing attributes, or a new object if there are none.
 		 */
-		settings.attributes = assign( settings.attributes, {
+		settings.attributes = Object.assign( settings.attributes ?? {}, {
 			marginTop: {
 				type: 'string',
 				default: '',
