@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: idea (waiting on Mike's review)
+Status: agreed (Mike, 2026-12-08)
 
 **Goal:** Replace gulp, Parcel and about 1,900 build packages with one short Node script that builds the same asset paths, rebuilds byte for byte, and leaves `npm audit` at 0.
 
