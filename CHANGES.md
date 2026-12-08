@@ -29,6 +29,7 @@
 * Fixed: Grid, archive and single post images keep their chosen shape when an image has no crop in that size, such as images uploaded before the site used Mai.
 * Fixed: Sites upgraded from Mai Theme v1 no longer get an empty Header Left or Header Right section, which pushed the logo off center. Widgets left in the old v1 header and Before Header widget areas no longer count once those areas are gone.
 * Fixed: Widgets left in old Mai Theme v1 widget areas that no longer show anywhere now move to Inactive Widgets on update, so they can be found and removed. Nothing is deleted.
+* Fixed: Trending and other grids sorted by a custom field now show the new order when their cached list is rebuilt. Before, a rebuild could store the old order again.
 
 ## 2.41.2 (11/09/26)
 * Changed: [Security] Update ACF Pro to 6.8.11.

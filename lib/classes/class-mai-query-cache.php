@@ -136,6 +136,14 @@ class Mai_Query_Cache {
 	private array $deleting = [];
 
 	/**
+	 * The cache_results each served query asked for, until posts_results() puts it back. See
+	 * keep_out_of_core_cache(). Weak, so a query that never reaches posts_results() is not kept.
+	 *
+	 * @var WeakMap<WP_Query, bool>
+	 */
+	private WeakMap $served_cache_results;
+
+	/**
 	 * Sets up the queue.
 	 *
 	 * @since 2.41.0
@@ -143,7 +151,8 @@ class Mai_Query_Cache {
 	 * @param Mai_Query_Cache_Queue|null $queue The queue. Default: a new one.
 	 */
 	public function __construct( ?Mai_Query_Cache_Queue $queue = null ) {
-		$this->queue = $queue ?? new Mai_Query_Cache_Queue();
+		$this->queue                = $queue ?? new Mai_Query_Cache_Queue();
+		$this->served_cache_results = new WeakMap();
 	}
 
 	/**
@@ -834,9 +843,43 @@ class Mai_Query_Cache {
 			? (int) ceil( $query->found_posts / $query->query_vars['posts_per_page'] )
 			: 1;
 
-		$ids = array_map( 'intval', $value['ids'] );
+		$ids   = array_map( 'intval', $value['ids'] );
+		$posts = $keep ? $this->keep( $query, $keep, $ids ) : $this->hydrate( $ids, $query->query_vars );
 
-		return $keep ? $this->keep( $query, $keep, $ids ) : $this->hydrate( $ids, $query->query_vars );
+		$this->keep_out_of_core_cache( $query );
+
+		return $posts;
+	}
+
+	/**
+	 * Stop core filing a list this cache served in its own post-queries cache.
+	 *
+	 * When posts_pre_query answers, core skips reading its post-queries cache but still writes
+	 * the answer there, under the current posts last_changed time. A served list can be out of
+	 * date on purpose: a post meta update moves last_changed but not this cache's version, so a
+	 * meta-sorted grid such as Trending keeps its old order until its entry is rebuilt. Filed
+	 * under the new time, that old order is what core hands the rebuild, and it is stored again.
+	 *
+	 * So cache_results is off while core would write, and posts_results() puts it back right
+	 * after, so Mai Load More and anything else that reads the query's vars sees the value asked
+	 * for. The value waits in $served_cache_results, never in a query var, and only the first
+	 * serve on a query records it. A query that suppresses filters never reaches
+	 * posts_results(), so it keeps cache_results off. That costs nothing: the only other thing
+	 * it gates is core's priming after the_posts, and hydrate() has already primed the posts
+	 * with the same flags.
+	 *
+	 * @since 2.42.0
+	 *
+	 * @param WP_Query $query The query.
+	 *
+	 * @return void
+	 */
+	private function keep_out_of_core_cache( object $query ): void {
+		if ( ! isset( $this->served_cache_results[ $query ] ) ) {
+			$this->served_cache_results[ $query ] = (bool) ( $query->query_vars['cache_results'] ?? true );
+		}
+
+		$query->query_vars['cache_results'] = false;
 	}
 
 	/**
@@ -1172,7 +1215,10 @@ class Mai_Query_Cache {
 	 *
 	 * Core has already put the empty result in its own query cache by now. See forget_failure().
 	 *
+	 * Also puts back the cache_results a served query asked for. See keep_out_of_core_cache().
+	 *
 	 * @since 2.41.0
+	 * @since 2.42.0 Puts back the cache_results of a query this cache served.
 	 *
 	 * @param array    $posts The posts.
 	 * @param WP_Query $query The query.
@@ -1181,6 +1227,13 @@ class Mai_Query_Cache {
 	 */
 	public function posts_results( $posts, $query ) {
 		global $wpdb;
+
+		// Core has filed or skipped this query's list by now. See keep_out_of_core_cache().
+		if ( isset( $this->served_cache_results[ $query ] ) ) {
+			$query->query_vars['cache_results'] = $this->served_cache_results[ $query ];
+
+			unset( $this->served_cache_results[ $query ] );
+		}
 
 		if ( empty( $query->mai_cache_store_key ) || ! $wpdb->last_error ) {
 			return $posts;
