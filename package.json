@@ -29,10 +29,13 @@
     "watch": "node bin/build.mjs --watch",
     "start": "node bin/build.mjs --watch",
     "test:build": "node --test tests/build/*.test.mjs",
-    "release": "composer validate --no-check-lock && gulp build && composer dump-autoload --no-dev --optimize",
+    "release": "composer validate --no-check-lock && node bin/browser-target.mjs && npm run build && composer i18n && composer dump-autoload --no-dev --optimize",
     "dev": "composer install",
-    "beta": "npm run preflight:beta && gulp build && composer dump-autoload --no-dev && git add assets vendor mai-engine.php CHANGES.md && git commit -m \"Beta release\" && vendor/bin/deployable-guard check && git push origin develop && git checkout beta && git merge develop --no-edit && git push origin beta && git checkout develop && composer install",
-    "preflight:beta": "test -z \"$(git status --porcelain -- . ':!assets' ':!vendor' ':!mai-engine.php' ':!CHANGES.md')\" || { echo 'Beta aborted: uncommitted changes outside build output. Commit or stash them first:'; git status --short -- . ':!assets' ':!vendor' ':!mai-engine.php' ':!CHANGES.md'; exit 1; }"
+    "beta": "npm run preflight:beta && node bin/browser-target.mjs && npm run build && composer i18n && composer dump-autoload --no-dev && git add assets vendor package.json mai-engine.php CHANGES.md && git commit -m \"Beta release\" && vendor/bin/deployable-guard check && git push origin develop && git checkout beta && git merge develop --no-edit && git push origin beta && git checkout develop && composer install",
+    "preflight:beta": "test -z \"$(git status --porcelain -- . ':!assets' ':!vendor' ':!mai-engine.php' ':!CHANGES.md')\" || { echo 'Beta aborted: uncommitted changes outside build output. Commit or stash them first:'; git status --short -- . ':!assets' ':!vendor' ':!mai-engine.php' ':!CHANGES.md'; exit 1; }",
+    "create": "node bin/create.mjs",
+    "icons": "node bin/icons.mjs",
+    "target": "node bin/browser-target.mjs"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^6.6.0"
