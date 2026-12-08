@@ -22,7 +22,7 @@ Updated: 2026-12-07 by Claude
 
 ## Verify
 - `composer test-unit` (307, 11 skipped), then `composer test-integration -- --order-by=random` (930).
-- A clean tree must rebuild byte for byte: `npx gulp build:css` and `npx gulp build:js`, then `git status` shows nothing.
+- A clean tree must rebuild byte for byte: `npm run build`, then `git status` shows nothing. Also run `npm run test:build`.
 - Deployable check on the committed tree, as three commands: `git worktree add --detach /tmp/tp-guard HEAD`, then `php vendor/bin/deployable-guard check --root=/tmp/tp-guard`, then `git worktree remove --force /tmp/tp-guard`.
 - Performance of grid pagination on news-site-a, measured 2026-12-06: Load More and Numeric pages cost the same as a page with no grid within noise; Numeric adds `SQL_CALC_FOUND_ROWS`, about 22 ms of SQL per grid on about 85,000 posts.
 

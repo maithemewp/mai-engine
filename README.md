@@ -114,36 +114,18 @@ site's content. Keep the dedicated database name.
 
 ### NPM scripts
 
-Mai Engine utilizes Gulp and Sass to automate tedious tasks, such as automatically generating the many stylesheets required by the child themes.
+Mai Engine builds its assets with a short Node script (Sass, PostCSS and esbuild), which generates the many stylesheets required by the child themes.
 
-First you will need to install NPM on your machine:
+Use the Node version in `.nvmrc`. If you use NVM, run this from the root directory of the plugin:
 
 ```shell
-brew install npm
+nvm use
 ```
 
-It is also recommended to install NVM (Node Version Manager) to allow easy switching of Node versions:
+Then install the Node packages. Nothing needs to be installed globally.
 
 ```shell
-brew install nvm
-```
-
-Next, install the Gulp CLI globally on your machine. To install Gulp CLI run the following command from the terminal:
-
-```shell
- sudo npm install gulp-cli -g
-```
-
-Now that all of the global packages are installed, navigate to the root directory of this plugin, e.g:
-
-```shell
-cd Sites/my-project/wp-content/plugins/mai-engine
-```
-
-From there, make sure that Node is running the correct version (11.15.0). To do this, you will first need to run some commands to configure nvm correctly. A simple composer script is provided:
-
-```shell
-composer setup-nvm
+npm install
 ```
 
 #### Build & Release Scripts
@@ -168,40 +150,28 @@ composer setup-nvm
 3. Run `npm run release`
 4. Commit and push manually
 
-#### Gulp
+#### Build scripts
 
-Once the Gulp CLI and Node packages have been installed, you are ready to begin using the following Gulp tasks to automate development:
+| Command | Description |
+|---------|-------------|
+| `npm run build` | Build all CSS and JS |
+| `npm run build:css` | Build the CSS only |
+| `npm run build:js` | Build the JS only |
+| `npm run watch` | Build, then watch for changes (also `npm start`) |
+| `npm run create -- --name=themename --composer` | Create a new engine theme and build its CSS |
+| `npm run icons` | Refresh the icons already in `assets/svg/regular` and `assets/svg/solid` from Font Awesome |
+| `npm run target` | Move the browser target date to today |
+| `npm run test:build` | Run the build tests |
 
-**Default**
+`npm run beta` and `npm run release` also move the browser target date.
 
-Running the default gulp task will kick of development and Gulp will watch files for changes. When a change to a file is detected Gulp will run the build tasks and recompile assets.
-
-```shell
-gulp
-```
-
-**CSS**
-
-```shell
-gulp build:css
-```
-
-**JS**
-
-```shell
-gulp build:js
-```
-
-**To create a new engine theme**
-```shell
-gulp create --name=themename --composer
-```
+To add a new icon, copy its SVG into `assets/svg/regular` or `assets/svg/solid` once. After that, `npm run icons` keeps it up to date.
 
 ### Using the CSS system
 
 Goals of the CSS system: Keep it DRY. Prioritize performance.
 
-Please note: files in the `assets/css/` directory should never be edited directly as any changes will be overridden when running the gulp build task. All changes should be made to the SCSS files in the `assets/scss/` directory and then compiled using the `gulp build:css` command.
+Please note: files in the `assets/css/` directory should never be edited directly as any changes will be overridden when running the build. All changes should be made to the SCSS files in the `assets/scss/` directory and then compiled using the `npm run build:css` command.
 
 **Organization**
 

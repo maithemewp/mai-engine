@@ -7,6 +7,7 @@
 * Added: [Developers] `mai_post_grid_should_count`, `mai_term_grid_should_count`, `mai_grid_max_page` and `mai_grid_pagination_reload` filters.
 * Changed: Load More now runs from Mai Engine. The Mai Load More plugin can be removed.
 * Changed: Pagination always shows Previous and Next, greyed out when there is no page to go to.
+* Changed: [Developers] Assets build with a short Node script (Sass, PostCSS and esbuild) instead of gulp. Run npm run build or npm run watch.
 * Changed: [Security] Load More no longer uses an admin-ajax endpoint that ran queries from browser input.
 
 ## 2.42.0 (unreleased)

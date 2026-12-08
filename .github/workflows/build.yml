@@ -1,0 +1,36 @@
+name: Build check
+
+# Assets are committed, so a clean rebuild must match what is in the repository.
+# Fails when the built CSS or JS differs from a fresh `npm run build`.
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Built assets match a clean rebuild
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Run the build tests
+        run: npm run test:build
+      - name: Built assets are committed
+        run: |
+          changes=$(git status --porcelain)
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            echo "::error title=Build check failed::Built assets differ from a clean rebuild. Run npm ci and npm run build, then commit the result."
+            exit 1
+          fi
