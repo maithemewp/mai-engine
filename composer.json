@@ -80,10 +80,13 @@
       "sh -c 'test -f vendor/bin/deployable-guard && php vendor/bin/deployable-guard install-hook || true'"
     ],
     "post-install-cmd": [
-      "@install-git-hooks"
+      "@install-git-hooks",
+      "@blank-root-reference"
     ],
     "post-update-cmd": [
-      "@install-git-hooks"
-    ]
+      "@install-git-hooks",
+      "@blank-root-reference"
+    ],
+    "blank-root-reference": "php -r \"\\$h = trim((string) shell_exec('git rev-parse HEAD 2>/dev/null')); if (\\$h === '') { exit; } foreach (['vendor/composer/installed.php', 'vendor-prefixed/composer/installed.php'] as \\$f) { if (is_file(\\$f)) { file_put_contents(\\$f, str_replace(\\\"'\\\" . \\$h . \\\"'\\\", 'null', file_get_contents(\\$f))); } }\""
   }
 }
