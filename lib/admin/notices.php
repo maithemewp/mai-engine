@@ -296,11 +296,14 @@ add_action( 'load-widgets.php', 'mai_widgets_editor_help_tab' );
  * @return void
  */
 function mai_widgets_editor_help_tab() {
-	if ( ! mai_can_switch_widgets_to_blocks() ) {
+	// Core also fires load-widgets.php when saving a widget over AJAX, where there is no screen.
+	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : false;
+
+	if ( ! $screen ||! mai_can_switch_widgets_to_blocks() ) {
 		return;
 	}
 
-	get_current_screen()->add_help_tab(
+	$screen->add_help_tab(
 		[
 			'id'      => 'mai-block-widgets',
 			'title'   => __( 'Block widgets', 'mai-engine' ),

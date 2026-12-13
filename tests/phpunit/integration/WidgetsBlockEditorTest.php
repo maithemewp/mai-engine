@@ -183,6 +183,19 @@ class WidgetsBlockEditorTest extends MaiIntegrationTestCase {
 		get_current_screen()->remove_help_tab( 'mai-block-widgets' );
 	}
 
+	/**
+	 * Core fires load-widgets.php during the AJAX widget save, where there is no screen.
+	 */
+	public function test_the_help_tab_skips_a_request_with_no_screen(): void {
+		$this->log_in_as( 'administrator' );
+		$this->use_widgets( [ 'search-2' ] );
+		$GLOBALS['current_screen'] = null;
+
+		mai_widgets_editor_help_tab();
+
+		$this->assertNull( get_current_screen() );
+	}
+
 	public function test_there_is_no_help_tab_on_the_block_screen(): void {
 		$this->log_in_as( 'administrator' );
 		set_current_screen( 'widgets' );
