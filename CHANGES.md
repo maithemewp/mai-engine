@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.41.3 (TBD)
+* Fixed: Saving a widget on the classic Widgets screen no longer spins forever. A fatal error in the new Block widgets Help tab broke every widget save.
+
 ## 2.41.2 (11/09/26)
 * Changed: [Security] Update ACF Pro to 6.8.11.
 
