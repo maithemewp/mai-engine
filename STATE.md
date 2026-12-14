@@ -1,7 +1,9 @@
 # State
-Updated: 2026-12-08 by Claude
+Updated: 2026-12-13 by Claude
 
 ## Now
+- **2.41.3 is released (2026-12-13):** GitHub release `2.41.3` on `master` at `7f3bfc697`, a hotfix from 2.41.2. `mai_widgets_editor_help_tab()` called `add_help_tab()` on a null screen, because core fires `load-widgets.php` inside `wp_ajax_save_widget()`, so every classic widget save fataled and spun forever (seen on a production site). Merged back into `develop` at `e4e791797`. `npm run release` stopped at gulp (no node_modules in the worktree), which was harmless: the release touched no JS, CSS or Composer files.
+- **Beta sites still have the widget bug.** `beta` is 2.42.0-beta.4 (`5508658cd`), which predates the fix, and is not an ancestor of `master`, so it can't be fast-forwarded. The fix reaches beta sites with the next beta from `develop` (`npm run beta`, Mike runs it).
 - **2.42.0-beta.4 is out (2026-12-08):** `develop` and `beta` on GitHub at `5508658cd`. On top of beta.3 it carries the grid cache fix (`fd478653f`: core no longer files a list the grid cache served, so meta-sorted grids such as Trending rebuild in the new order; confirmed by the mai-analytics session on a Redis site, 0 extra queries on a hit), PHPStan at level 5 from the `tests/` project (`composer stan`, baseline 294), fleet `.gitignore` anchors and the `config.platform.php` 8.1 pin.
 - beta.3 (`92288acdd`) carried the grid pagination work and the Node build. The 2.43.0 lines were folded into 2.42.0, which never reached production (latest release 2.41.2).
 - The Node build: spec `docs/specs/2026-12-07-build-script.md`, plan `docs/plans/2026-12-07-build-script.md`.
