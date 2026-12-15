@@ -4,7 +4,7 @@ Updated: 2026-12-15 by Claude
 ## Now
 - **ACF Pro 6.8.13.1 is on `develop` (`c2dc1ef3a`, pushed 2026-12-15),** with wp-dismiss-notice 0.3.8 and composer/installers v2.4.0 (metadata only). 6.8.13 is a big security release; 6.8.13.1 fixes `wp_kses()` mangling field HTML on WP 7.2. Production 2.41.3 still ships 6.8.12. Deployable check OK, unit 307 and integration 932 pass, a Content Area opens clean in the editor on local-site-a. The autoloader was dumped without `--optimize`: the optimized dump adds classmap entries pointing at the gitignored `vendor/composer/installers/`, unlike every earlier commit.
 - **2.41.3 is released (2026-12-13):** GitHub release `2.41.3` on `master` at `7f3bfc697`, a hotfix from 2.41.2. `mai_widgets_editor_help_tab()` called `add_help_tab()` on a null screen, because core fires `load-widgets.php` inside `wp_ajax_save_widget()`, so every classic widget save fataled and spun forever (seen on a production site). Merged back into `develop` at `e4e791797`. `npm run release` stopped at gulp (no node_modules in the worktree), which was harmless: the release touched no JS, CSS or Composer files.
-- **Beta sites still have the widget bug.** `beta` is 2.42.0-beta.4 (`5508658cd`), which predates the fix, and is not an ancestor of `master`, so it can't be fast-forwarded. The fix reaches beta sites with the next beta from `develop` (`npm run beta`, Mike runs it).
+- **2.42.0-beta.5 is out (2026-12-15):** `beta` and `develop` at `8b984d2c9`. Over beta.4 it adds the 2.41.3 widget save fix and ACF Pro 6.8.13.1. Browser target moved to 2026-12-15 with no CSS change. Mike chose to soak beta.5, then release 2.42.0, rather than hotfix ACF onto 2.41.x.
 - **2.42.0-beta.4 is out (2026-12-08):** `develop` and `beta` on GitHub at `5508658cd`. On top of beta.3 it carries the grid cache fix (`fd478653f`: core no longer files a list the grid cache served, so meta-sorted grids such as Trending rebuild in the new order; confirmed by the mai-analytics session on a Redis site, 0 extra queries on a hit), PHPStan at level 5 from the `tests/` project (`composer stan`, baseline 294), fleet `.gitignore` anchors and the `config.platform.php` 8.1 pin.
 - beta.3 (`92288acdd`) carried the grid pagination work and the Node build. The 2.43.0 lines were folded into 2.42.0, which never reached production (latest release 2.41.2).
 - The Node build: spec `docs/specs/2026-12-07-build-script.md`, plan `docs/plans/2026-12-07-build-script.md`.
@@ -15,7 +15,7 @@ Updated: 2026-12-15 by Claude
 - Repo conventions now live in `AGENTS.md` (`CLAUDE.md` links to it). `.distignore` and `.gitattributes` match the fleet source.
 
 ## Next
-1. Beta soak for 2.42.0-beta.4. Mike decides when 2.42.0 goes to production. Version bump and tag only on his word.
+1. Beta soak for 2.42.0-beta.5. Mike decides when 2.42.0 goes to production. Version bump and tag only on his word.
 2. The plugin check flags mai-engine's PHPStan setup as non-standard (it runs from `tests/` because the root install needs the ACF license). Phase 2 of the mai-plugins spec gives mai-engine its own PHPStan item.
 3. Mike decides on the grid focus ring (in `TODO.md`). Today a focused grid shows the theme's faint 1px grey outline.
 4. Before release, check archive Load More on a post type archive Genesis renders itself, and the FacetWP pager on a site that runs FacetWP.
