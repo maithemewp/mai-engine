@@ -546,6 +546,94 @@ function acf_add_url_utm_tags( $url, $campaign, $content, $anchor = false, $sour
 }
 
 /**
+ * Encodes bare ampersands in a string before passing it to wp_kses().
+ *
+ * WordPress 7.2's HTML API-based wp_kses() decodes semicolon-optional legacy named
+ * character references (such as &reg, &para, &sect, &copy) into literal characters
+ * in text nodes, which corrupts URL query parameters like &region= or &section=.
+ * Running the legacy parser's own entity normalization beforehand encodes every
+ * ampersand that doesn't start a valid character reference, so the stored value
+ * matches the legacy parser's output on all WordPress versions.
+ *
+ * @since 6.8.13
+ *
+ * @param mixed $value The value to normalize. Non-strings are returned unchanged.
+ * @return mixed
+ */
+function acf_normalize_kses_ampersands( $value ) {
+	if ( ! is_string( $value ) || strpos( $value, '&' ) === false ) {
+		return $value;
+	}
+
+	$normalized = wp_kses_normalize_entities( $value );
+
+	/**
+	 * Filters a string value after normalizing bare ampersands before wp_kses().
+	 *
+	 * @since 6.8.13
+	 *
+	 * @param string $normalized The normalized value.
+	 * @param string $value      The original value before normalization.
+	 */
+	return apply_filters( 'acf/normalize_kses_ampersands', $normalized, $value );
+}
+
+/**
+ * Sanitizes a value recursively with wp_kses_post(), preserving bare ampersands.
+ *
+ * Encodes bare ampersands before running wp_kses_post() so WordPress 7.2's HTML API
+ * kses parser does not decode semicolon-optional named character references (such as
+ * &section= or &copy=) in text values like URLs.
+ *
+ * @since 6.8.13
+ *
+ * @param mixed $data The data to sanitize.
+ * @return mixed
+ */
+function acf_kses_post_deep( $data ) {
+	return map_deep(
+		$data,
+		static function ( $value ) {
+			return wp_kses_post( acf_normalize_kses_ampersands( $value ) );
+		}
+	);
+}
+
+/**
+ * Sanitizes slashed data recursively with wp_kses_post(), such as $_POST, keeping it slashed.
+ *
+ * WordPress adds slashes to $_POST, so a quote arrives as \". Running kses on that reads the
+ * slash as part of an attribute value, and with WordPress 7.2's HTML API-based kses
+ * <p class="yes"> is stored as <p class="&quot;yes&quot;">. This removes the slashes
+ * first and adds them back afterwards, as WordPress does in wp_filter_post_kses().
+ *
+ * @since 6.8.13.1
+ * @access private
+ *
+ * @param mixed $data The slashed data to sanitize.
+ * @return mixed The sanitized data, still slashed.
+ */
+function _acf_kses_post_deep_slashed( $data ) {
+	return wp_slash( acf_kses_post_deep( wp_unslash( $data ) ) );
+}
+
+/**
+ * Sanitizes slashed request data, such as $_POST, with acf_sanitize_request_args(), keeping it slashed.
+ *
+ * Like _acf_kses_post_deep_slashed(), this removes the slashes before the sanitizer runs, so a quote
+ * is not read as part of an attribute value, and adds them back afterwards for the save handlers.
+ *
+ * @since 6.8.13.1
+ * @access private
+ *
+ * @param mixed $data The slashed data to sanitize.
+ * @return mixed The sanitized data, still slashed.
+ */
+function _acf_sanitize_request_args_slashed( $data ) {
+	return wp_slash( acf_sanitize_request_args( wp_unslash( $data ) ) );
+}
+
+/**
  * Sanitizes request arguments.
  *
  * @param mixed $args The data to sanitize.
@@ -568,10 +656,10 @@ function acf_sanitize_request_args( $args = array() ) {
 			}
 			return $sanitized;
 		case 'object':
-			return wp_kses_post_deep( $args );
+			return acf_kses_post_deep( $args );
 		case 'string':
 		default:
-			return wp_kses( $args, 'acf' );
+			return wp_kses( acf_normalize_kses_ampersands( $args ), 'acf' );
 	}
 }
 

@@ -20,7 +20,7 @@
 * Changed: [Developers] Update the plugin update checker to 6.0.
 * Changed: [Developers] Assets build with a short Node script (Sass, PostCSS and esbuild) instead of gulp. Run npm run build or npm run watch.
 * Changed: [Security] Load More no longer uses an admin-ajax endpoint that ran queries from browser input.
-* Changed: [Security] Update ACF Pro to 6.8.12.
+* Changed: [Security] Update ACF Pro to 6.8.13.1.
 * Fixed: The logo now loads a sharp image on sites that never saved the logo width in the Customizer. Browsers were picking the smallest file and stretching it.
 * Fixed: Button blocks no longer cut pieces out of longer class names such as `has-background-blur` when removing color classes.
 * Fixed: Prev-next archive pagination now closes its wrapper `div`.
