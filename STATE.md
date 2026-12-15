@@ -18,7 +18,7 @@ Updated: 2026-12-15 by Claude
 1. Beta soak for 2.42.0-beta.5. Mike decides when 2.42.0 goes to production. Version bump and tag only on his word.
 2. The plugin check flags mai-engine's PHPStan setup as non-standard (it runs from `tests/` because the root install needs the ACF license). Phase 2 of the mai-plugins spec gives mai-engine its own PHPStan item.
 3. Mike decides on the grid focus ring (in `TODO.md`). Today a focused grid shows the theme's faint 1px grey outline.
-4. Before release, check archive Load More on a post type archive Genesis renders itself, and the FacetWP pager on a site that runs FacetWP.
+4. Done 2026-12-15 on beta.5: archive Load More on a CPT archive (tourism-site-a, `mai_location`) and the FacetWP fallback and pager with disabled Previous / Next (sports-site-d's local copy, FacetWP turned on briefly). Both pass, all settings restored. Note: any active FacetWP turns archive Load More off on every archive, not only faceted ones (`mai_is_archive_load_more()`).
 5. After the release: mai-reactions and mai-collections add their `should_count` callbacks; the Mai Load More sweep (delete the plugin, purge page caches and CDN, check child themes for `button.mai-load-more`, archive the repo).
 
 ## Blocked / waiting on
