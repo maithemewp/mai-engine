@@ -2,6 +2,8 @@
 
 The plugin that powers Mai child themes. Where the work stands right now is in `STATE.md`; this file holds the rules that stay true.
 
+Follow the `mai-plugin-conventions` skill for layout, shared files and how the plugin is checked.
+
 ## Deploys ship the tree as-is
 
 Sites get this repo's files exactly as committed: `vendor/` and the built `assets/css` and `assets/js/min` are committed, and nothing builds on the server.
