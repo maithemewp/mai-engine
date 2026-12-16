@@ -45,25 +45,4 @@ function mai_customizer_upsell( $manager ) {
 			},
 		]
 	);
-
-	new \Kirki\Section( $handle . '-ai-pack-upsell',
-		[
-			'type'            => 'link',
-			'title'           => __( 'Mai AI Pack', 'mai-engine' ),
-			'button_text'     => __( 'Learn More', 'mai-engine' ),
-			'button_url'      => add_query_arg(
-				[
-					'utm_source'    => 'engine',
-					'utm_medium'    => 'customizer',
-					'utm_campaign'  => 'mai-ai-pack',
-				],
-				'https://bizbudding.com/mai-ai-pack/'
-			),
-			'panel'           => $handle,
-			'priority'        => 999,
-			'active_callback' => function() {
-				return ! class_exists( 'Mai_AI_Pack' );
-			},
-		]
-	);
 }

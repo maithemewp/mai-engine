@@ -356,13 +356,6 @@ function mai_admin_menu_subpages() {
 		'https://bizbudding.com/mai-theme-pro/?utm_source=engine&utm_medium=mai-pro-pack&utm_campaign=mai-pro-pack',
 	];
 
-	// Mai AI Pack.
-	$ai_pack = [
-		'Mai AI Pack',
-		'edit_posts',
-		'https://bizbudding.com/mai-ai-pack/?utm_source=engine&utm_medium=mai-ai-pack&utm_campaign=mai-ai-pack',
-	];
-
 	// Add starting items.
 	$submenu['mai-theme'] = array_merge(
 		[
@@ -370,7 +363,6 @@ function mai_admin_menu_subpages() {
 			$content_areas,
 			$reusable_blocks,
 			! class_exists( 'Mai_Design_Pack' ) ? $pro_pack : null,
-			! class_exists( 'Mai_AI_Pack' ) ? $ai_pack : null,
 		],
 		$submenu['mai-theme']
 	);

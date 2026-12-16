@@ -394,16 +394,6 @@ class Mai_Plugins {
 				'desc'     => esc_html__( 'Mai Accordion is perfect for displaying expandable FAQs, transcripts, resources, and even research. Add a title/question, then easily insert any block you want into the answer section.', 'mai-engine' ),
 				'docs'     => 'https://help.bizbudding.com/article/147-mai-accordian',
 			],
-			'mai-ai-pack' => [
-				'name'     => 'Mai AI Pack',
-				'host'     => 'github',
-				'slug'     => 'mai-ai-pack/mai-ai-pack.php',
-				'uri'      => 'maithemewp/mai-ai-pack',
-				'branch'   => 'main',
-				'required' => true,
-				'desc'     => esc_html__( 'Activate natural language search, personalized content recommendations, and AskAI with the Mai AI Pack. Quickly add smart search and instant answers to your site — all sourced exclusively from your website’s content. Keep visitors engaged with accurate, AI-powered responses, without pulling from external sources or outside information.', 'mai-engine' ),
-				'docs'     => 'https://help.bizbudding.com/article/210-mai-ai-pack',
-			],
 			'mai-archive-pages' => [
 				'name'     => 'Mai Archive Pages',
 				'host'     => 'github',

@@ -12,6 +12,7 @@
 * Changed: Grids with the image position set to Left Full or Right Full and an uncropped image size now show the photo's own shape instead of the size's width and height.
 * Changed: Grids and archives with a custom image size and the image on the left or right now take their Image Width share of the card, up to their registered size.
 * Changed: Update "Tested up to" to WordPress 7.2.
+* Changed: The Mai AI Pack is no longer listed in the Mai Theme menu, the Customizer or the Mai Plugins list.
 * Changed: [Developers] `mai_add_classes()` now drops repeated classes and extra spaces.
 * Changed: [Developers] `mai_setup_wizard_slash_data()` and `mai_setup_wizard_add_slash_data()` are deprecated and do nothing, since the content importer now slashes post data itself.
 * Changed: [Developers] Entry images with a cropped shape get the `has-aspect-ratio` class and their own `--aspect-ratio`. The shape follows the image orientation and size settings.
