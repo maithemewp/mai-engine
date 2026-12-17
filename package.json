@@ -20,7 +20,7 @@
     "postcss-discard-duplicates": "^9.0.7",
     "postcss-pxtorem": "^6.1.0",
     "postcss-sort-media-queries": "^6.7.2",
-    "sass-embedded": "^1.108.2"
+    "sass-embedded": "^2.1.0"
   },
   "scripts": {
     "build": "node bin/build.mjs",
