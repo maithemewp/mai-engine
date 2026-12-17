@@ -16,7 +16,7 @@
     "cssnano": "^10.0.2",
     "esbuild": "^0.28.2",
     "postcss": "^8.5.34",
-    "postcss-combine-duplicated-selectors": "^10.0.3",
+    "postcss-combine-duplicated-selectors": "^11.0.0",
     "postcss-discard-duplicates": "^9.0.7",
     "postcss-pxtorem": "^6.1.0",
     "postcss-sort-media-queries": "^6.7.2",
