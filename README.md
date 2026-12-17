@@ -137,7 +137,6 @@ npm install
 | `npm run build:js` | Build the JS only |
 | `npm start` | Build, then watch for changes (also `npm run watch`) |
 | `npm run create -- --name=themename --composer` | Create a new engine theme and build its CSS |
-| `npm run icons` | Refresh the icons already in `assets/svg/regular` and `assets/svg/solid` from Font Awesome |
 | `npm run target` | Move the browser target date to today |
 | `npm run test:build` | Run the build tests |
 | `npm run release` | Full production build: validate composer, move the browser target date in `package.json`, build assets, run `composer i18n`, strip dev deps |
@@ -158,8 +157,6 @@ If `npm run beta` fails after the date step, run `git checkout package.json` bef
 2. Update `CHANGES.md`
 3. Run `npm run release`
 4. Commit and push manually, including `package.json` with its new browser target date
-
-To add a new icon, copy its SVG into `assets/svg/regular` or `assets/svg/solid` once. After that, `npm run icons` keeps it up to date.
 
 ### Using the CSS system
 

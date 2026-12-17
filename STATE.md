@@ -9,7 +9,7 @@ Updated: 2026-12-15 by Claude
 - **2.42.0-beta.4 is out (2026-12-08):** `develop` and `beta` on GitHub at `5508658cd`. On top of beta.3 it carries the grid cache fix (`fd478653f`: core no longer files a list the grid cache served, so meta-sorted grids such as Trending rebuild in the new order; confirmed by the mai-analytics session on a Redis site, 0 extra queries on a hit), PHPStan at level 5 from the `tests/` project (`composer stan`, baseline 294), fleet `.gitignore` anchors and the `config.platform.php` 8.1 pin.
 - beta.3 (`92288acdd`) carried the grid pagination work and the Node build. The 2.43.0 lines were folded into 2.42.0, which never reached production (latest release 2.41.2).
 - The Node build: spec `docs/specs/2026-12-07-build-script.md`, plan `docs/plans/2026-12-07-build-script.md`.
-- gulp, Parcel and about 1,900 packages are replaced by `bin/build.mjs` (Sass via sass-embedded, PostCSS, esbuild), `bin/browser-target.mjs`, `bin/create.mjs` and `bin/icons.mjs`. Tests in `tests/build`; CI rebuild check in `.github/workflows/build.yml`.
+- gulp, Parcel and about 1,900 packages are replaced by `bin/build.mjs` (Sass via sass-embedded, PostCSS, esbuild), `bin/browser-target.mjs` and `bin/create.mjs`. Tests in `tests/build`; CI rebuild check in `.github/workflows/build.yml`.
 - Asset paths are unchanged. Built CSS and JS changed once, accepted by Mike (including `:is()` folding). `npm audit` 0, 51 packages.
 - Visual check on local-site-a: 48 page, width and theme pairs on three Mai themes, 0 px changed. Editor block filters register; minified front-end JS runs with no errors.
 - Grid pagination (Numeric, Previous / Next, Load More with real page URLs) and disabled Previous / Next are on `develop` and pushed (`cc113e9d8`). Specs `docs/specs/2026-12-06-grid-pagination.md` and `docs/specs/2026-12-07-pagination-disabled-prev-next.md`.
@@ -33,7 +33,6 @@ Updated: 2026-12-15 by Claude
 - Deployable check, as three commands: `git worktree add --detach /tmp/tp-guard HEAD`, then `php vendor/bin/deployable-guard check --root=/tmp/tp-guard`, then `git worktree remove --force /tmp/tp-guard`.
 
 ## Gotchas
-- `npm run icons` only refreshes icons already committed in `assets/svg` (Font Awesome pinned 6.6.0). Add a new icon by copying its SVG in once.
 - If `npm run beta` fails after the date step, run `git checkout package.json` before retrying.
 - `npm run beta` ends with `composer install`, which fails on the stale `composer.lock` after everything is pushed. The release is done by then; the local tree keeps the no-dev autoloader.
 - Built CSS for plugins and themes not on local-site-a (WooCommerce, LearnDash, EDD and others) was not checked on screen.

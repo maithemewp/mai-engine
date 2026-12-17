@@ -13,12 +13,14 @@
 * Changed: Grids and archives with a custom image size and the image on the left or right now take their Image Width share of the card, up to their registered size.
 * Changed: Update "Tested up to" to WordPress 7.2.
 * Changed: The Mai AI Pack is no longer listed in the Mai Theme menu, the Customizer or the Mai Plugins list.
+* Changed: Removed unused Font Awesome icon files that were bundled with the plugin.
 * Changed: [Developers] `mai_add_classes()` now drops repeated classes and extra spaces.
 * Changed: [Developers] `mai_setup_wizard_slash_data()` and `mai_setup_wizard_add_slash_data()` are deprecated and do nothing, since the content importer now slashes post data itself.
 * Changed: [Developers] Entry images with a cropped shape get the `has-aspect-ratio` class and their own `--aspect-ratio`. The shape follows the image orientation and size settings.
 * Changed: [Developers] New `mai_get_deprecated_widget_areas()` returns the v1 widget areas. The v1 fallback check now names Before Header outright, the only area it ever checked.
 * Changed: [Developers] New `mai_has_widget_area()` helper. It checks that a widget area is registered and has widgets, since `is_active_sidebar()` also counts areas that are no longer registered.
 * Changed: [Developers] Update the plugin update checker to 6.0.
+* Changed: [Developers] `mai_get_svg()` no longer finds icons in `regular/` or `solid/`. Use `mai_get_svg_icon()` with Mai Icons.
 * Changed: [Developers] Assets build with a short Node script (Sass, PostCSS and esbuild) instead of gulp. Run npm run build or npm run watch.
 * Changed: [Security] Load More no longer uses an admin-ajax endpoint that ran queries from browser input.
 * Changed: [Security] Update ACF Pro to 6.8.13.1.

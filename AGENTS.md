@@ -20,7 +20,6 @@ Node comes from `.nvmrc` (`nvm use`), then `npm ci`. Nothing is installed global
 - `bin/build.mjs` is the whole build: Sass, then PostCSS (sort media queries, autoprefixer, cssnano, combine and discard duplicates, rem conversion for theme and plugin stylesheets), and esbuild for JS. A new stylesheet in `assets/scss/themes/` or `assets/scss/plugins/` builds without editing the script; an `_partial.scss` there never becomes an output.
 - A clean rebuild must match the committed files byte for byte. Check with `npm run build` twice, then `git status` is clean. The `Build check` workflow does the same on every push.
 - The browser target in `package.json` is `baseline widely available on YYYY-MM-DD`, pinned so a rebuild never drifts. `npm run beta` and `npm run release` move it to the day they run, and the CSS it changes lands in the same commit.
-- `npm run icons` refreshes only the Font Awesome icons already committed in `assets/svg`. Add a new icon by copying its SVG in once.
 
 ## Releases
 
