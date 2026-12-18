@@ -101,6 +101,8 @@ function mai_login_css() {
 			font-family: var(--system-font-family);
 			letter-spacing: normal;
 			text-transform: none;
+			/* Every login button, not only ones in p.submit. Core's taller line height assumes no vertical padding. */
+			line-height: var(--line-height-sm);
 			color: var(--button-color);
 			background: var(--button-background, var(--color-primary));
 			padding: 10px 16px;
@@ -251,13 +253,13 @@ function mai_login_css() {
 		}
 		body.login #login form p.submit {
 			float: right;
+		}
+		/* Lines the button up with Remember Me. Other screens, such as two-factor codes, keep their buttons level. */
+		body.login #login form p.forgetmenot + p.submit {
 			margin-top: 8px;
 		}
 		body.login #login form p.forgetmenot {
 			font-size: var(--font-size-sm);
-			line-height: var(--line-height-sm);
-		}
-		body.login #login form p.submit .button {
 			line-height: var(--line-height-sm);
 		}
 		body.login #login form p.submit.reset-pass-submit {
