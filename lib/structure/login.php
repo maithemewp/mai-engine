@@ -93,8 +93,16 @@ function mai_login_css() {
 			color: var(--color-link);
 		}
 		body.login.wp-core-ui .button {
+			/* WordPress-sized text so buttons fit the 320px login card. Colors, radius and weight still follow the theme. */
+			--button-font-size: 13px;
+			--button-letter-spacing: normal;
+			--button-text-transform: none;
 			font-size: 13px;
 			font-family: var(--system-font-family);
+			letter-spacing: normal;
+			text-transform: none;
+			/* Every login button, not only ones in p.submit. Core's taller line height assumes no vertical padding. */
+			line-height: var(--line-height-sm);
 			color: var(--button-color);
 			background: var(--button-background, var(--color-primary));
 			padding: 10px 16px;
@@ -118,6 +126,20 @@ function mai_login_css() {
 			--button-background: var(--button-secondary-background, var(--color-secondary));
 			--button-background-hover: var(--button-secondary-background-hover, var(--color-secondary-dark, var(--color-secondary)));
 		}
+		<?php
+		// Only near-white primaries disappear on the white card. Light but visible colors, such as yellow, keep their own color.
+		$near_white = class_exists( 'ariColor' ) && ariColor::newColor( mai_get_color_value( 'primary' ) )->luminance >= 240;
+
+		if ( $near_white ) :
+		?>
+		/* The primary color is too close to white to show on the white form card, so primary buttons use the card's dark text color instead. */
+		body.login.wp-core-ui form .button-primary {
+			--button-color: var(--color-white);
+			--button-color-hover: var(--color-white);
+			--button-background: var(--color-body-on-light, var(--color-body));
+			--button-background-hover: var(--color-heading-on-light, var(--color-heading));
+		}
+		<?php endif; ?>
 		body.login form {
 			padding: var(--spacing-lg);
 			/* The form is a forced-white card. The -on-light tokens keep its text dark on
@@ -231,26 +253,26 @@ function mai_login_css() {
 		}
 		body.login #login form p.submit {
 			float: right;
+		}
+		/* Lines the button up with Remember Me. Other screens, such as two-factor codes, keep their buttons level. */
+		body.login #login form p.forgetmenot + p.submit {
 			margin-top: 8px;
 		}
-		body.login #login form p.forgetmenot,
-		body.login #login form p.submit .button {
+		body.login #login form p.forgetmenot {
 			font-size: var(--font-size-sm);
 			line-height: var(--line-height-sm);
 		}
 		body.login #login form p.submit.reset-pass-submit {
 			float: none;
 			display: flex;
-			flex-flow: row nowrap;
+			flex-flow: row wrap;
 			justify-content: space-between;
+			gap: 6px;
 			max-width: 100%;
 		}
 		body.login #login form p.submit.reset-pass-submit button,
 		body.login #login form p.submit.reset-pass-submit input {
 			padding: 6px 10px;
-		}
-		body.login #login form p.submit.reset-pass-submit input {
-			margin-left: 6px;
 		}
 		<?php
 		$width_px = '100%';

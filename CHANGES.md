@@ -14,6 +14,7 @@
 * Changed: Update "Tested up to" to WordPress 7.2.
 * Changed: The Mai AI Pack is no longer listed in the Mai Theme menu, the Customizer or the Mai Plugins list.
 * Changed: Removed unused Font Awesome icon files that were bundled with the plugin.
+* Changed: Buttons on the login and password reset pages use plain 13px text instead of the theme's capitals and letter spacing, so they fit the login form. They keep the theme's colors and corners.
 * Changed: [Developers] `mai_add_classes()` now drops repeated classes and extra spaces.
 * Changed: [Developers] `mai_setup_wizard_slash_data()` and `mai_setup_wizard_add_slash_data()` are deprecated and do nothing, since the content importer now slashes post data itself.
 * Changed: [Developers] Entry images with a cropped shape get the `has-aspect-ratio` class and their own `--aspect-ratio`. The shape follows the image orientation and size settings.
@@ -34,6 +35,7 @@
 * Fixed: Sites upgraded from Mai Theme v1 no longer get an empty Header Left or Header Right section, which pushed the logo off center. Widgets left in the old v1 header and Before Header widget areas no longer count once those areas are gone.
 * Fixed: Widgets left in old Mai Theme v1 widget areas that no longer show anywhere now move to Inactive Widgets on update, so they can be found and removed. Nothing is deleted.
 * Fixed: Trending and other grids sorted by a custom field now show the new order when their cached list is rebuilt. Before, a rebuild could store the old order again.
+* Fixed: Login and password reset buttons now show on sites with a white or near-white primary color. The Save Password button was white on the white form, so people could not save a new password.
 
 ## 2.41.3 (12/13/26)
 * Fixed: Saving a widget on the classic Widgets screen no longer spins forever. A fatal error in the new Block widgets Help tab broke every widget save.
