@@ -118,6 +118,15 @@ function mai_login_css() {
 			--button-background: var(--button-secondary-background, var(--color-secondary));
 			--button-background-hover: var(--button-secondary-background-hover, var(--color-secondary-dark, var(--color-secondary)));
 		}
+		<?php if ( mai_is_light_color( 'primary' ) ) : ?>
+		/* The primary color is too light to show on the white form card, so primary buttons use the card's dark text color instead. */
+		body.login.wp-core-ui form .button-primary {
+			--button-color: var(--color-white);
+			--button-color-hover: var(--color-white);
+			--button-background: var(--color-body-on-light, var(--color-body));
+			--button-background-hover: var(--color-heading-on-light, var(--color-heading));
+		}
+		<?php endif; ?>
 		body.login form {
 			padding: var(--spacing-lg);
 			/* The form is a forced-white card. The -on-light tokens keep its text dark on
@@ -241,16 +250,14 @@ function mai_login_css() {
 		body.login #login form p.submit.reset-pass-submit {
 			float: none;
 			display: flex;
-			flex-flow: row nowrap;
+			flex-flow: row wrap;
 			justify-content: space-between;
+			gap: 6px;
 			max-width: 100%;
 		}
 		body.login #login form p.submit.reset-pass-submit button,
 		body.login #login form p.submit.reset-pass-submit input {
 			padding: 6px 10px;
-		}
-		body.login #login form p.submit.reset-pass-submit input {
-			margin-left: 6px;
 		}
 		<?php
 		$width_px = '100%';

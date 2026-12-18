@@ -32,6 +32,7 @@
 * Fixed: Sites upgraded from Mai Theme v1 no longer get an empty Header Left or Header Right section, which pushed the logo off center. Widgets left in the old v1 header and Before Header widget areas no longer count once those areas are gone.
 * Fixed: Widgets left in old Mai Theme v1 widget areas that no longer show anywhere now move to Inactive Widgets on update, so they can be found and removed. Nothing is deleted.
 * Fixed: Trending and other grids sorted by a custom field now show the new order when their cached list is rebuilt. Before, a rebuild could store the old order again.
+* Fixed: Login and password reset buttons now show on sites with a white or very light primary color. The Save Password button was white on the white form, so people could not save a new password.
 
 ## 2.41.3 (12/13/26)
 * Fixed: Saving a widget on the classic Widgets screen no longer spins forever. A fatal error in the new Block widgets Help tab broke every widget save.
