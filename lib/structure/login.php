@@ -93,8 +93,14 @@ function mai_login_css() {
 			color: var(--color-link);
 		}
 		body.login.wp-core-ui .button {
+			/* WordPress-sized text so buttons fit the 320px login card. Colors, radius and weight still follow the theme. */
+			--button-font-size: 13px;
+			--button-letter-spacing: normal;
+			--button-text-transform: none;
 			font-size: 13px;
 			font-family: var(--system-font-family);
+			letter-spacing: normal;
+			text-transform: none;
 			color: var(--button-color);
 			background: var(--button-background, var(--color-primary));
 			padding: 10px 16px;
@@ -242,9 +248,11 @@ function mai_login_css() {
 			float: right;
 			margin-top: 8px;
 		}
-		body.login #login form p.forgetmenot,
-		body.login #login form p.submit .button {
+		body.login #login form p.forgetmenot {
 			font-size: var(--font-size-sm);
+			line-height: var(--line-height-sm);
+		}
+		body.login #login form p.submit .button {
 			line-height: var(--line-height-sm);
 		}
 		body.login #login form p.submit.reset-pass-submit {
