@@ -124,8 +124,13 @@ function mai_login_css() {
 			--button-background: var(--button-secondary-background, var(--color-secondary));
 			--button-background-hover: var(--button-secondary-background-hover, var(--color-secondary-dark, var(--color-secondary)));
 		}
-		<?php if ( mai_is_light_color( 'primary' ) ) : ?>
-		/* The primary color is too light to show on the white form card, so primary buttons use the card's dark text color instead. */
+		<?php
+		// Only near-white primaries disappear on the white card. Light but visible colors, such as yellow, keep their own color.
+		$near_white = class_exists( 'ariColor' ) && ariColor::newColor( mai_get_color_value( 'primary' ) )->luminance >= 240;
+
+		if ( $near_white ) :
+		?>
+		/* The primary color is too close to white to show on the white form card, so primary buttons use the card's dark text color instead. */
 		body.login.wp-core-ui form .button-primary {
 			--button-color: var(--color-white);
 			--button-color-hover: var(--color-white);
