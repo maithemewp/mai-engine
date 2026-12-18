@@ -6,7 +6,7 @@
  * Plugin URI:        https://bizbudding.com/mai-theme/
  * GitHub Plugin URI: https://github.com/maithemewp/mai-engine/
  * Description:       The required plugin to power Mai child themes.
- * Version:           2.42.0-beta.5
+ * Version:           2.42.0-beta.6
  * Requires at least: 6.4
  * Tested up to:      7.2
  * Requires PHP:      8.1
