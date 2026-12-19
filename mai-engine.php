@@ -27,6 +27,16 @@
 // Prevent direct file access.
 defined( 'ABSPATH' ) || die;
 
+if (
+	is_readable( __DIR__ . '/php-guard.php' )
+	&& ! ( require __DIR__ . '/php-guard.php' )(
+		'8.1',
+		'Mai Engine'
+	)
+) {
+	return;
+}
+
 /**
  * Main Mai_Engine Class.
  *

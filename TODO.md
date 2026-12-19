@@ -1,5 +1,6 @@
 # TODO
 
+- Release the PHP guard through this plugin's own release flow.
 - Grid cache: test refreshing every grid after the page, not only Exclude grids, for speed and safety across ~5,000 sites. Only kept-only grids can today (`can_rebuild_after_page()`). See `docs/ideas/2026-10-02-grid-cache-refresh-every-grid-after-page.md`.
 - Check `innodb_buffer_pool_size` and the engine (MySQL or MariaDB) on the main database servers against the biggest sites' `wp_posts` and `wp_term_relationships`. On a small pool, a deferring grid's ID-only copy (no `NOT IN`) can pick a slower plan (beta.5 spec Risks). 2.41.0 shipped without this check.
 - mai-package-loader: `init.php:663` compares Composer's normalized `0.1.0.0` with `0.1.0`, so the loader counts its own copy as newer. Harmless until a release ships `takeover.php`. Fix in the loader repo.
