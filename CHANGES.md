@@ -35,6 +35,7 @@
 * Fixed: Sites upgraded from Mai Theme v1 no longer get an empty Header Left or Header Right section, which pushed the logo off center. Widgets left in the old v1 header and Before Header widget areas no longer count once those areas are gone.
 * Fixed: Widgets left in old Mai Theme v1 widget areas that no longer show anywhere now move to Inactive Widgets on update, so they can be found and removed. Nothing is deleted.
 * Fixed: Trending and other grids sorted by a custom field now show the new order when their cached list is rebuilt. Before, a rebuild could store the old order again.
+* Fixed: Post grids set to Order By "Meta Value Number" with no Meta key now sort by date. Before, these grids caused failed search requests on sites using ElasticPress.
 * Fixed: Login and password reset buttons now show on sites with a white or near-white primary color. The Save Password button was white on the white form, so people could not save a new password.
 * Fixed: On PHP older than 8.1 the plugin now turns itself off with a notice in the Dashboard, instead of taking the whole site down.
 

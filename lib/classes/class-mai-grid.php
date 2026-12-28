@@ -1232,8 +1232,14 @@ class Mai_Grid {
 
 			if ( 'meta_value_num' === $this->args['orderby'] ) {
 
-				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-				$query_args['meta_key'] = $this->args['orderby_meta_key'];
+				if ( '' === trim( (string) $this->args['orderby_meta_key'] ) ) {
+					// WordPress drops a meta sort with no key and sorts by date. ElasticPress
+					// sends it to the search server, which refuses the request.
+					$query_args['orderby'] = 'date';
+				} else {
+					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+					$query_args['meta_key'] = $this->args['orderby_meta_key'];
+				}
 			}
 		}
 
