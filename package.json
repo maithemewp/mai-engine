@@ -9,7 +9,7 @@
   },
   "license": "MIT",
   "browserslist": [
-    "baseline widely available on 2026-12-28"
+    "baseline widely available on 2026-12-31"
   ],
   "devDependencies": {
     "autoprefixer": "^10.7.1",
