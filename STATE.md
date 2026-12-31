@@ -1,11 +1,12 @@
 # State
-Updated: 2026-12-28 by Claude
+Updated: 2026-12-31 by Claude
 
 ## Now
+- **2.42.0-beta.8 is out (2026-12-31):** `beta` at `ebaf91a80`. Over beta.7 it adds only the self-deactivation fix.
+- **Self-deactivation fix (2026-12-31, `61ccb5075`, in beta.8):** `mai_load_files()` used to hook `mai_deactivate_plugin` on `admin_init` for any admin request where `genesis()` or `mai-engine` theme support was missing, so a moment like admin-ajax during an update turned the plugin off for good. A client site lost its styling twice this way, same hour of day, until an admin opened the dashboard. Now it deactivates only on `after_switch_theme` or a normal load of `plugins.php`. Unit tests in `SelfDeactivateTest`. The real trigger on that site is unconfirmed: the client is running a logging mu-plugin and will send the lines after the next break.
 - **2.42.0-beta.7 is out (2026-12-28):** `beta` at `8c38ba455`. Over beta.6 it adds the PHP guard and the blank Meta key fix. The browser target moved to 2026-12-28 with no CSS change.
 - **Blank Meta key fix (2026-12-28, in beta.7):** a post grid set to Order By "Meta Value Number" with no Meta key now sorts by date in `Mai_Grid::get_post_query_args()`. WordPress already fell back to date, but ElasticPress sent the bad sort to its server and got a 400. Views and Trending are set later by mai-analytics' filter and are unaffected.
 - **PHP guard (2026-12-28, in beta.7):** below PHP 8.1, `mai-engine.php` returns before loading anything and admins get a notice. Checked on PHP 7.4.33 with stubbed WordPress functions, not on a full site. PHP still defines the `Mai_Engine` class when the guard bails, so `class_exists( 'Mai_Engine' )` stays true. Harmless today: the plugins that check it carry the same guard at 8.1 or higher, except mai-sellers-json, which only uses it for menu placement.
-- **2.42.0-beta.6 is out (2026-12-18):** `beta` at `1523ed829`. Over beta.5 it removes the Mai AI Pack and unused Font Awesome icons, moves the build to Node 24 and sass-embedded 2, and fixes login buttons that were invisible with a light primary color.
 - **ACF Pro 6.8.13.1 is on `develop` (`c2dc1ef3a`, pushed 2026-12-15),** with wp-dismiss-notice 0.3.8 and composer/installers v2.4.0 (metadata only). 6.8.13 is a big security release; 6.8.13.1 fixes `wp_kses()` mangling field HTML on WP 7.2. Production 2.41.3 still ships 6.8.12. Deployable check OK, unit 307 and integration 932 pass, a Content Area opens clean in the editor on local-site-a. The autoloader was dumped without `--optimize`: the optimized dump adds classmap entries pointing at the gitignored `vendor/composer/installers/`, unlike every earlier commit.
 - **2.41.3 is released (2026-12-13):** GitHub release `2.41.3` on `master` at `7f3bfc697`, a hotfix from 2.41.2. `mai_widgets_editor_help_tab()` called `add_help_tab()` on a null screen, because core fires `load-widgets.php` inside `wp_ajax_save_widget()`, so every classic widget save fataled and spun forever (seen on a production site). Merged back into `develop` at `e4e791797`. `npm run release` stopped at gulp (no node_modules in the worktree), which was harmless: the release touched no JS, CSS or Composer files.
 - **2.42.0-beta.5 is out (2026-12-15):** `beta` and `develop` at `8b984d2c9`. Over beta.4 it adds the 2.41.3 widget save fix and ACF Pro 6.8.13.1. Browser target moved to 2026-12-15 with no CSS change. Mike chose to soak beta.5, then release 2.42.0, rather than hotfix ACF onto 2.41.x.
@@ -20,7 +21,7 @@ Updated: 2026-12-28 by Claude
 - Repo conventions now live in `AGENTS.md` (`CLAUDE.md` links to it). `.distignore` and `.gitattributes` match the fleet source.
 
 ## Next
-1. Beta soak for 2.42.0-beta.7. Mike decides when 2.42.0 goes to production. Version bump and tag only on his word.
+1. Beta soak for 2.42.0-beta.8. Mike decides when 2.42.0 goes to production. Version bump and tag only on his word.
 2. The plugin check flags mai-engine's PHPStan setup as non-standard (it runs from `tests/` because the root install needs the ACF license). Phase 2 of the mai-plugins spec gives mai-engine its own PHPStan item.
 3. Mike decides on the grid focus ring (in `TODO.md`). Today a focused grid shows the theme's faint 1px grey outline.
 4. Done 2026-12-15 on beta.5: archive Load More on a CPT archive (tourism-site-a, `mai_location`) and the FacetWP fallback and pager with disabled Previous / Next (sports-site-d's local copy, FacetWP turned on briefly). Both pass, all settings restored. Note: any active FacetWP turns archive Load More off on every archive, not only faceted ones (`mai_is_archive_load_more()`).
