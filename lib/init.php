@@ -18,12 +18,36 @@ use YahnisElsts\PluginUpdateChecker\v6\PucFactory;
 /**
  * Deactivate Mai Engine plugin.
  *
+ * Runs on `after_switch_theme` and on the Plugins screen only. See mai_load_files().
+ *
  * @since 0.1.0
+ * @since 2.42.0 Loads plugin.php when needed and shows the notice in the admin.
  *
  * @return void
  */
 function mai_deactivate_plugin() {
+	if ( ! function_exists( 'deactivate_plugins' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+	}
+
 	deactivate_plugins( basename( dirname( __DIR__ ) ) . '/mai-engine.php' );
+
+	if ( is_admin() && current_user_can( 'activate_plugins' ) ) {
+		add_action( 'admin_notices', 'mai_deactivate_plugin_notice' );
+	}
+}
+
+/**
+ * Whether this request is a normal load of the Plugins screen.
+ *
+ * @since 2.42.0
+ *
+ * @return bool
+ */
+function mai_is_plugins_screen() {
+	global $pagenow;
+
+	return is_admin() && 'plugins.php' === $pagenow && ! wp_doing_ajax();
 }
 
 /**
@@ -258,23 +282,25 @@ add_action( 'after_setup_theme', 'mai_load_files', 0 );
 /**
  * Load mai-engine files, or deactivate if active theme is not supported.
  *
+ * An unsupported theme only stops the files loading. The plugin turns itself off
+ * only after a real theme switch, or when an admin opens the Plugins screen, such
+ * as right after activating it. Any other request, like admin-ajax during a theme
+ * update, can see Genesis missing for a moment, and turning off then left sites
+ * unstyled until someone logged in.
+ *
  * @since 0.1.0
+ * @since 2.42.0 Deactivates on theme switch and the Plugins screen only.
  *
  * @return void
  */
 function mai_load_files() {
-	$deactivate = true;
+	if ( ! ( function_exists( 'genesis' ) && current_theme_supports( 'mai-engine' ) ) ) {
+		add_action( 'after_switch_theme', 'mai_deactivate_plugin' );
 
-	if ( function_exists( 'genesis' ) && current_theme_supports( 'mai-engine' ) ) {
-		$deactivate = false;
-	}
+		if ( mai_is_plugins_screen() && current_user_can( 'activate_plugins' ) ) {
+			add_action( 'admin_init', 'mai_deactivate_plugin' );
+		}
 
-	if ( $deactivate && current_user_can( 'activate_plugins' ) ) {
-		add_action( 'admin_init', 'mai_deactivate_plugin' );
-		add_action( 'admin_notices', 'mai_deactivate_plugin_notice' );
-	}
-
-	if ( $deactivate ) {
 		return;
 	}
 
